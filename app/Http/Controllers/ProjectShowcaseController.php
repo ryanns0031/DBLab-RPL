@@ -112,15 +112,15 @@ class ProjectShowcaseController extends Controller
             'lessons_learned' => 'nullable|string|max:3000',
             'future_improvements' => 'nullable|string|max:3000',
         ], [
-            'title.required' => 'Judul project wajib diisi.',
-            'category.required' => 'Pilih kategori project yang sesuai.',
-            'category.in' => 'Kategori yang dipilih tidak valid.',
-            'short_description.required' => 'Deskripsi singkat wajib diisi.',
-            'description.required' => 'Deskripsi lengkap wajib diisi.',
-            'thumbnail.image' => 'File thumbnail harus berupa gambar.',
-            'thumbnail.max' => 'Ukuran thumbnail maksimal 2MB.',
-            'erd_image.image' => 'File diagram ERD harus berupa gambar.',
-            'erd_image.max' => 'Ukuran diagram ERD maksimal 3MB.',
+            'title.required' => 'Project title is required.',
+            'category.required' => 'Please select a project category.',
+            'category.in' => 'Selected category is invalid.',
+            'short_description.required' => 'Short summary is required.',
+            'description.required' => 'Project description is required.',
+            'thumbnail.image' => 'Thumbnail file must be an image.',
+            'thumbnail.max' => 'Thumbnail size may not exceed 2MB.',
+            'erd_image.image' => 'ERD diagram file must be an image.',
+            'erd_image.max' => 'ERD diagram size may not exceed 3MB.',
         ]);
 
         if (! empty($validated['project_id'])) {
@@ -170,7 +170,7 @@ class ProjectShowcaseController extends Controller
         ]);
 
         return redirect()->route('siswa.fun-zone.showcase')
-            ->with('success', 'Karya berhasil diajukan! Guru pembimbing akan meninjau project-mu sebelum dipublikasikan di galeri.');
+            ->with('success', 'Project submitted! A teacher will review your project before publishing it to the gallery.');
     }
 
     public function show(Request $request, string $slug)
@@ -237,7 +237,7 @@ class ProjectShowcaseController extends Controller
             ]);
         }
 
-        return back()->with('success', $liked ? 'Terima kasih atas apresiasimu!' : 'Apresiasi dibatalkan.');
+        return back()->with('success', $liked ? 'Thank you for your appreciation!' : 'Appreciation removed.');
     }
 
     public function favorite(Request $request, string $slug)
@@ -267,7 +267,7 @@ class ProjectShowcaseController extends Controller
             ]);
         }
 
-        return back()->with('success', $favorited ? 'Karya ditambahkan ke favorit pribadimu.' : 'Karya dihapus dari favorit.');
+        return back()->with('success', $favorited ? 'Project added to your favorites.' : 'Project removed from your favorites.');
     }
 
     // Teacher & Admin Management
@@ -318,7 +318,14 @@ class ProjectShowcaseController extends Controller
 
         $showcase->save();
 
-        return back()->with('success', 'Status pengajuan karya berhasil diperbarui menjadi: '.str_replace('_', ' ', $showcase->status));
+        $statusLabel = match ($showcase->status) {
+            ProjectShowcase::STATUS_APPROVED => 'approved',
+            ProjectShowcase::STATUS_REVISION => 'needs revision',
+            ProjectShowcase::STATUS_REJECTED => 'rejected',
+            default => str_replace('_', ' ', $showcase->status),
+        };
+
+        return back()->with('success', 'Showcase submission status updated to: '.$statusLabel);
     }
 }
 

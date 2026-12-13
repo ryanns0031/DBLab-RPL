@@ -20,7 +20,7 @@ class QueryGuessController extends Controller
         $session ??= $this->newSession($game);
         $questionId = $session->question_order[$session->current_index] ?? null;
         $question = $game->question($questionId);
-        abort_unless($question, 500, 'Kumpulan soal game tidak tersedia.');
+        abort_unless($question, 500, 'Game question bank is unavailable.');
 
         $answer = $session->answers[$questionId] ?? null;
         $history = [];
@@ -74,7 +74,7 @@ class QueryGuessController extends Controller
         $result = DB::transaction(function () use ($data, $game) {
             $session = QueryGuessSession::where('student_id', auth()->id())->whereNull('completed_at')->latest('id')->lockForUpdate()->firstOrFail();
             $currentId = $session->question_order[$session->current_index] ?? null;
-            abort_unless($currentId === $data['question_id'], 409, 'Pertanyaan ini bukan pertanyaan yang sedang aktif.');
+            abort_unless($currentId === $data['question_id'], 409, 'This question is not currently active.');
 
             $answers = $session->answers ?? [];
             if (isset($answers[$currentId])) {
@@ -82,7 +82,7 @@ class QueryGuessController extends Controller
             }
 
             $question = $game->question($currentId);
-            abort_unless($question && isset($question['options'][$data['choice']]), 422, 'Pilihan jawaban tidak valid.');
+            abort_unless($question && isset($question['options'][$data['choice']]), 422, 'Invalid answer choice.');
             $correct = $data['choice'] === $question['answer'];
             $answers[$currentId] = ['choice' => $data['choice'], 'correct' => $correct, 'answered_at' => now()->toIso8601String()];
             $session->answers = $answers;
@@ -98,7 +98,7 @@ class QueryGuessController extends Controller
         });
 
         if ($result['duplicate']) {
-            return back()->with('feedback', 'Jawaban untuk pertanyaan ini sudah dikunci. Lanjutkan ke soal berikutnya.');
+            return back()->with('feedback', 'Your answer for this question is already locked. Continue to the next question.');
         }
 
         return redirect()->route('siswa.fun-zone.query-guess')->with('answer_saved', true);
@@ -109,8 +109,8 @@ class QueryGuessController extends Controller
         DB::transaction(function () {
             $session = QueryGuessSession::where('student_id', auth()->id())->whereNull('completed_at')->latest('id')->lockForUpdate()->firstOrFail();
             $questionId = $session->question_order[$session->current_index] ?? null;
-            abort_unless($questionId && isset(($session->answers ?? [])[$questionId]), 409, 'Jawab pertanyaan ini sebelum melanjutkan.');
-            abort_if($session->current_index >= count($session->question_order) - 1, 409, 'Permainan sudah selesai.');
+            abort_unless($questionId && isset(($session->answers ?? [])[$questionId]), 409, 'Answer this question before continuing.');
+            abort_if($session->current_index >= count($session->question_order) - 1, 409, 'The game is already complete.');
             $session->current_index++;
             $session->save();
         });

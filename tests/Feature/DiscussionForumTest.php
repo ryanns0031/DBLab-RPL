@@ -42,10 +42,10 @@ class DiscussionForumTest extends TestCase
         $response = $this->actingAs($student)->get('/siswa/zona-santai/ruang-diskusi');
 
         $response->assertOk()
-            ->assertSee('Ruang Diskusi')
-            ->assertSee('Buat Diskusi')
-            ->assertSee('Semua Kategori')
-            ->assertSee('Total Diskusi')
+            ->assertSee('Discussion Forum')
+            ->assertSee('Start Discussion')
+            ->assertSee('All Categories')
+            ->assertSee('Total Discussions')
             ->assertSee('SQL Dasar')
             ->assertSee('SELECT dan WHERE')
             ->assertSee('JOIN dan Relasi');
@@ -57,9 +57,9 @@ class DiscussionForumTest extends TestCase
         $response = $this->actingAs($student)->get('/siswa/zona-santai');
 
         $response->assertOk()
-            ->assertSee('Ruang Diskusi')
-            ->assertSee('Bertanya, berbagi solusi SQL, dan berdiskusi bersama teman.')
-            ->assertSee('Buka Diskusi')
+            ->assertSee('Discussion Forum')
+            ->assertSee('Ask questions, share SQL solutions, and discuss with classmates.')
+            ->assertSee('Open Forum')
             ->assertSee(route('siswa.fun-zone.discussions'));
     }
 

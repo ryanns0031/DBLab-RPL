@@ -8,7 +8,7 @@ try {
     $input = json_decode(stream_get_contents(STDIN), true) ?? [];
     $query = trim($input['query'] ?? '');
     if (! preg_match('/^SELECT\b/i', $query) || preg_match('/;\s*\S|--|\/\*|\b(sqlite_|pragma|attach|detach|load_extension|randomblob|zeroblob)\w*/i', $query)) {
-        throw new RuntimeException('Gunakan satu query SELECT pada tabel latihan toko.');
+        throw new RuntimeException('Use a single SELECT query on the store practice tables.');
     }
 
     $schemas = [
@@ -57,7 +57,7 @@ try {
     while (($row = $statement->fetchArray(SQLITE3_ASSOC)) !== false) {
         $rows[] = $row;
         if (count($rows) > 200) {
-            throw new RuntimeException('Hasil melebihi 200 baris. Tambahkan LIMIT.');
+            throw new RuntimeException('Result exceeds 200 rows. Add a LIMIT clause.');
         }
     }
     $columns = [];
@@ -66,5 +66,5 @@ try {
     }
     echo json_encode(['rows' => $rows, 'columns' => $columns, 'ms' => round((microtime(true) - $started) * 1000, 2)]);
 } catch (Throwable $error) {
-    echo json_encode(['error' => 'Query belum berhasil. '.$error->getMessage()]);
+    echo json_encode(['error' => 'Query failed. '.$error->getMessage()]);
 }

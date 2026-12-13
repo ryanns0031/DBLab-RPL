@@ -394,3 +394,19 @@
 @media(prefers-reduced-motion:reduce){.staff-workspace-main *,.staff-dashboard-nav *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 
+.float-chip{position:static;display:flex;width:max-content;max-width:100%;margin:12px 0 0 auto;animation:none}
+@media(max-width:700px){.landing-grid,.landing-grid>*{min-width:0}.sql-scene{width:100%;max-width:100%;overflow:hidden}.code-lines{font-size:11px;padding:16px 14px}.line-no{margin-right:10px}.scene-footer{gap:8px}.scene-footer>span{min-width:0;overflow-wrap:anywhere}.landing-bottom>div{min-width:0;flex:1 1 130px}}
+@media(max-width:700px){.public-page{width:100%;max-width:100vw;overflow-x:clip}.landing-grid{width:100%;max-width:100%;grid-template-columns:minmax(0,1fr)}.landing-story,.login-card{width:100%;max-width:100%;min-width:0}.sql-scene{min-width:0}}
+
+.student-progress-detail{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;margin-top:12px;padding:0 12px;border:1px solid #c2d8f3;border-radius:10px;background:#edf5ff;color:#194d8f;font-size:10px;font-weight:800;text-decoration:none;transition:background .15s,transform .15s}.student-progress-detail:hover{background:#dcecff;color:#123e76;transform:translateY(-1px)}.student-progress-detail span{font-size:14px}[data-bs-theme=dark] .student-progress-detail{border-color:#385579;background:#1b3453;color:#b9d8ff}[data-bs-theme=dark] .student-progress-detail:hover{background:#24436a;color:#e0efff}
+
+/* Keep quick-link text readable on the pastel cards in staff dark mode. */
+[data-bs-theme=dark] .staff-workspace-main .staff-quick-grid>a{color:#10264a}
+[data-bs-theme=dark] .staff-workspace-main .staff-quick-grid>a>b{color:#10264a}
+[data-bs-theme=dark] .staff-workspace-main .staff-quick-grid>a>small{color:#455b78}
+
+/* Keep student shortcut text readable on pastel cards in dark mode. */
+[data-bs-theme=dark] .student-dashboard-main .student-next-card,
+[data-bs-theme=dark] .student-dashboard-main .student-next-card:hover{color:#10264a}
+[data-bs-theme=dark] .student-dashboard-main .student-next-copy>b{color:#10264a}
+[data-bs-theme=dark] .student-dashboard-main .student-next-copy>small{color:#455b78}

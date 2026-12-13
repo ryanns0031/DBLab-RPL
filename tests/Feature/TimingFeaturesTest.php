@@ -43,7 +43,7 @@ class TimingFeaturesTest extends TestCase
         $this->post('/guru/challenges', [
             'title' => 'Challenge bertimer', 'description' => 'Tugas SQL', 'class_id' => $student->class_id,
             'material_id' => $material->id, 'difficulty' => 'Mudah', 'duration_minutes' => 10,
-            'expected_query' => 'SELECT nama FROM siswa', 'points' => 50, 'status' => 'aktif',
+            'expected_query' => 'SELECT nama FROM siswa', 'status' => 'aktif',
         ])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('challenges', ['title' => 'Challenge bertimer', 'duration_minutes' => 10]);
 
@@ -62,7 +62,7 @@ class TimingFeaturesTest extends TestCase
         $test = LearningTest::where('class_id', $student->class_id)->firstOrFail();
         $test->update(['duration_minutes' => 30]);
         $this->actingAs($student);
-        $this->get('/siswa/tests/'.$test->id)->assertOk()->assertSee('30 menit');
+        $this->get('/siswa/tests/'.$test->id)->assertOk()->assertSee('30 minutes');
         $this->post('/siswa/tests/'.$test->id.'/start')->assertRedirect();
         $result = TestResult::where('student_id', $student->id)->where('test_id', $test->id)->firstOrFail();
         $this->assertEquals(30, $result->started_at->diffInMinutes($result->ends_at));

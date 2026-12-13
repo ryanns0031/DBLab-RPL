@@ -1,16 +1,14 @@
 @extends('layout')
-@section('title', 'Zona Santai')
+@section('title', 'Fun Zone')
 @section('content')
 <div class="leisure-heading">
     <div>
-        <nav class="leisure-breadcrumb" aria-label="Breadcrumb"><a href="/siswa/dashboard">Dashboard</a><span aria-hidden="true">›</span><span aria-current="page">Zona Santai</span></nav>
-        <h1>Zona Santai</h1>
-        <p class="leisure-lead">Belajar SQL dengan cara yang lebih ringan. Pilih aktivitas favoritmu!</p>
+        <nav class="leisure-breadcrumb" aria-label="Breadcrumb"><a href="/siswa/dashboard">Dashboard</a><span aria-hidden="true">›</span><span aria-current="page">Fun Zone</span></nav>
+        <h1>Fun Zone</h1>
+        <p class="leisure-lead">Learn SQL in a lighter, more playful way. Pick your favorite activity!</p>
     </div>
-    <div class="leisure-stats" aria-label="Ringkasan aktivitas">
-        <article class="leisure-stat"><span class="leisure-stat-icon xp" aria-hidden="true">✦</span><div><strong>{{ number_format($xp, 0, ',', '.') }}</strong><span>Total XP</span><small>Dari challenge selesai</small></div></article>
-        <article class="leisure-stat"><span class="leisure-stat-icon games" aria-hidden="true">▧</span><div><strong>{{ number_format($publishedShowcaseCount) }}</strong><span>Karya dipamerkan</span><small>Karya teman yang disetujui</small></div></article>
-        <article class="leisure-stat"><span class="leisure-stat-icon badges" aria-hidden="true">◇</span><div><strong>{{ $badgeCount }}</strong><span>Badge terkumpul</span><small>Badge WHERE Hunter</small></div></article>
+    <div class="leisure-stats" aria-label="Activity summary" style="display: flex; justify-content: flex-end;">
+        <article class="leisure-stat" style="min-width: 200px;"><span class="leisure-stat-icon games" aria-hidden="true">▧</span><div><strong>{{ number_format($publishedShowcaseCount) }}</strong><span>Showcased projects</span><small>Approved peer projects</small></div></article>
     </div>
 </div>
 

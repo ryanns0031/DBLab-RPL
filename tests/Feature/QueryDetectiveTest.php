@@ -27,8 +27,8 @@ class QueryDetectiveTest extends TestCase
     {
         $url = '/siswa/zona-santai/query-detective';
         $this->actingAs($this->student())->get($url)->assertOk()
-            ->assertSee('Query Detective')->assertSee('Kasus 1')->assertSee('dari 10')
-            ->assertDontSee('wrongTokenIds')->assertDontSee('correctedQuery')->assertDontSee('WHRRE seharusnya WHERE');
+            ->assertSee('Query Detective')->assertSee('Case 1')->assertSee('of 10')
+            ->assertDontSee('wrongTokenIds')->assertDontSee('correctedQuery')->assertDontSee('WHRRE should be WHERE');
 
         $game = app(QueryDetectiveGame::class);
         $case = $game->cases()['syntax-keywords'];
@@ -42,14 +42,14 @@ class QueryDetectiveTest extends TestCase
         $this->from($url)->post($url.'/check', ['case_id' => 'syntax-keywords', 'tokens' => $case['wrongTokenIds']])
             ->assertRedirect($url)->assertSessionHas('success');
         $this->assertSame(10, $session->fresh()->score);
-        $this->get($url)->assertOk()->assertSee('Penjelasan (setelah jawaban)')
-            ->assertSee('WHRRE seharusnya WHERE')->assertSee('Hasil query yang benar:')->assertSee('Budi');
+        $this->get($url)->assertOk()->assertSee('Explanation (after answer)')
+            ->assertSee('WHRRE should be WHERE')->assertSee('Correct query result:')->assertSee('Budi');
         $this->post($url.'/check', ['case_id' => 'syntax-keywords', 'tokens' => $case['wrongTokenIds']])->assertSessionHas('feedback');
         $this->assertSame(10, $session->fresh()->score);
         $this->post($url.'/next')->assertRedirect($url);
-        $this->get($url)->assertSee('Kasus 2')->assertSee('dari 10');
+        $this->get($url)->assertSee('Case 2')->assertSee('of 10');
         $this->post($url.'/previous')->assertRedirect($url);
-        $this->get($url)->assertSee('Kasus 1')->assertSee('dari 10');
+        $this->get($url)->assertSee('Case 1')->assertSee('of 10');
         $this->post($url.'/next')->assertRedirect($url);
         $allCases = $game->cases();
         for ($index = 1; $index < count($session->case_order); $index++) {
@@ -64,7 +64,7 @@ class QueryDetectiveTest extends TestCase
         }
         $this->assertSame(100, $session->fresh()->score);
         $this->assertNotNull($session->fresh()->completed_at);
-        $this->get($url)->assertOk()->assertSee('Hasil Query Detective')->assertSee('dari 100 poin');
+        $this->get($url)->assertOk()->assertSee('Query Detective Results')->assertSee('out of 100 points');
     }
 
     public function test_all_curated_corrected_queries_match_their_expected_results(): void

@@ -5,7 +5,7 @@ error_reporting(0);
 try {
     $query = trim((json_decode(stream_get_contents(STDIN), true) ?? [])['query'] ?? '');
     if (! preg_match('/^SELECT\b/i', $query) || preg_match('/;\s*\S|--|\/\*|\b(sqlite_|pragma|attach|detach|load_extension|randomblob|zeroblob)\w*/i', $query)) {
-        throw new RuntimeException('Untuk tahap ini, gunakan satu perintah SELECT pada tabel latihan.');
+        throw new RuntimeException('For this step, use a single SELECT statement on the practice tables.');
     }
     $db = new SQLite3(':memory:');
     $db->enableExceptions(true);
@@ -30,7 +30,7 @@ try {
     while (($r = $res->fetchArray(SQLITE3_ASSOC)) !== false) {
         $rows[] = $r;
         if (count($rows) > 200) {
-            throw new RuntimeException('Hasil melebihi 200 baris. Tambahkan LIMIT.');
+            throw new RuntimeException('Result exceeds 200 rows. Add a LIMIT clause.');
         }
     }
     $columns = [];
@@ -41,6 +41,6 @@ try {
 } catch (Throwable $e) {
     $msg = $e->getMessage();
     if (preg_match('/\bWHARE\b/i', $query ?? '')) {
-        $msg = 'Periksa keyword WHARE. Keyword yang benar adalah WHERE.';
-    }echo json_encode(['error' => 'Query belum berhasil. '.$msg]);
+        $msg = 'Check the keyword WHARE. The correct keyword is WHERE.';
+    }echo json_encode(['error' => 'Query failed. '.$msg]);
 }

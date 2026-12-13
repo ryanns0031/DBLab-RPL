@@ -1,14 +1,14 @@
 @extends('layout')
-@section('title', $discussion->title . ' · Ruang Diskusi')
+@section('title', $discussion->title . ' · Discussion Forum')
 
 @section('content')
 <div class="discuss-container discuss-detail-container">
     <nav class="leisure-breadcrumb" aria-label="Breadcrumb">
         <a href="/siswa/dashboard">Dashboard</a>
         <span aria-hidden="true">›</span>
-        <a href="{{ route('siswa.leisure') }}">Zona Santai</a>
+        <a href="{{ route('siswa.leisure') }}">Fun Zone</a>
         <span aria-hidden="true">›</span>
-        <a href="{{ route('siswa.fun-zone.discussions') }}">Ruang Diskusi</a>
+        <a href="{{ route('siswa.fun-zone.discussions') }}">Discussion Forum</a>
         <span aria-hidden="true">›</span>
         <span aria-current="page">{{ \Illuminate\Support\Str::limit($discussion->title, 25) }}</span>
     </nav>
@@ -38,15 +38,15 @@
                 </span>
                 @if($isSolved)
                     <span class="discuss-status-badge solved">
-                        ✓ Terjawab
+                        ✓ Solved
                     </span>
                 @else
                     <span class="discuss-status-badge unsolved">
-                        Belum Terjawab
+                        Unsolved
                     </span>
                 @endif
                 <span class="muted text-sm">
-                    Dilihat {{ $discussion->views_count }} kali
+                    Viewed {{ $discussion->views_count }} times
                 </span>
             </div>
 
@@ -59,16 +59,16 @@
                     </span>
                     <div>
                         <strong>{{ $discussion->user->name }}</strong>
-                        <small class="muted">{{ ucfirst($discussion->user->role) }} · Dibuat {{ $discussion->created_at->diffForHumans() }}</small>
+                        <small class="muted">{{ match($discussion->user->role) { 'guru' => 'Teacher', 'siswa' => 'Student', default => 'Admin' } }} · Created {{ $discussion->created_at->locale('en')->diffForHumans() }}</small>
                     </div>
                 </div>
 
                 @if($isAuthor || $isStaff)
-                    <form method="post" action="{{ route('siswa.fun-zone.discussions.destroy', ['slug' => $discussion->slug]) }}" data-confirm="Apakah kamu yakin ingin menghapus diskusi ini beserta seluruh balasannya?">
+                    <form method="post" action="{{ route('siswa.fun-zone.discussions.destroy', ['slug' => $discussion->slug]) }}" data-confirm="Are you sure you want to delete this discussion and all its replies?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-sm btn-outline-danger">
-                            Hapus Diskusi
+                            Delete Discussion
                         </button>
                     </form>
                 @endif
@@ -83,8 +83,8 @@
             @if($discussion->sql_snippet)
                 <div class="discuss-code-box">
                     <div class="discuss-code-header">
-                        <span class="discuss-code-label">Potongan SQL</span>
-                        <span class="discuss-code-type">Query Siswa</span>
+                        <span class="discuss-code-label">SQL Snippet</span>
+                        <span class="discuss-code-type">Student Query</span>
                     </div>
                     <pre class="discuss-sql-code"><code>{{ $discussion->sql_snippet }}</code></pre>
                 </div>
@@ -95,9 +95,9 @@
     {{-- Replies Section --}}
     <section class="discuss-replies-section mt-4">
         <div class="discuss-replies-heading">
-            <h2>{{ $discussion->replies->count() }} Balasan</h2>
+            <h2>{{ $discussion->replies->count() }} Replies</h2>
             @if($isSolved)
-                <span class="text-success text-sm font-semibold">✓ Solusi telah terpilih</span>
+                <span class="text-success text-sm font-semibold">✓ Solution selected</span>
             @endif
         </div>
 
@@ -109,7 +109,7 @@
                 <article class="panel discuss-reply-card {{ $reply->is_solution ? 'is-marked-solution' : '' }}" id="reply-{{ $reply->id }}">
                     @if($reply->is_solution)
                         <div class="discuss-solution-banner">
-                            <span>✓ Jawaban yang Membantu (Solusi Terpilih)</span>
+                            <span>✓ Helpful Answer (Selected Solution)</span>
                         </div>
                     @endif
 
@@ -120,7 +120,7 @@
                             </span>
                             <div>
                                 <strong>{{ $reply->user->name }}</strong>
-                                <small class="muted">{{ ucfirst($reply->user->role) }} · {{ $reply->created_at->diffForHumans() }}</small>
+                                <small class="muted">{{ match($reply->user->role) { 'guru' => 'Teacher', 'siswa' => 'Student', default => 'Admin' } }} · {{ $reply->created_at->locale('en')->diffForHumans() }}</small>
                             </div>
                         </div>
 
@@ -130,12 +130,12 @@
                                 <form method="post" action="{{ route('siswa.fun-zone.discussions.solution', ['slug' => $discussion->slug, 'replyId' => $reply->id]) }}">
                                     @csrf
                                     @if($reply->is_solution)
-                                        <button type="submit" class="btn btn-sm btn-outline-warning" title="Batal tandai solusi">
-                                            Cabut Solusi
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" title="Unmark solution">
+                                            Unmark Solution
                                         </button>
                                     @else
-                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Tandai jawaban ini sebagai solusi yang membantu">
-                                            ✓ Tandai Solusi
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Mark this answer as a helpful solution">
+                                            ✓ Mark Solution
                                         </button>
                                     @endif
                                 </form>
@@ -143,11 +143,11 @@
 
                             {{-- Delete Reply Button --}}
                             @if($isReplyAuthor || $isStaff)
-                                <form method="post" action="{{ route('siswa.fun-zone.discussions.reply.destroy', ['slug' => $discussion->slug, 'replyId' => $reply->id]) }}" data-confirm="Hapus balasan ini?">
+                                <form method="post" action="{{ route('siswa.fun-zone.discussions.reply.destroy', ['slug' => $discussion->slug, 'replyId' => $reply->id]) }}" data-confirm="Delete this reply?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        Hapus
+                                        Delete
                                     </button>
                                 </form>
                             @endif
@@ -162,7 +162,7 @@
                         @if($reply->sql_snippet)
                             <div class="discuss-code-box">
                                 <div class="discuss-code-header">
-                                    <span class="discuss-code-label">Contoh / Solusi SQL</span>
+                                    <span class="discuss-code-label">SQL Example / Solution</span>
                                 </div>
                                 <pre class="discuss-sql-code"><code>{{ $reply->sql_snippet }}</code></pre>
                             </div>
@@ -171,7 +171,7 @@
                 </article>
             @empty
                 <div class="panel text-center py-4 text-muted">
-                    <p class="mb-0">Belum ada balasan pada topik ini. Jadilah yang pertama memberikan bantuan solusi!</p>
+                    <p class="mb-0">No replies on this topic yet. Be the first to offer a helpful solution!</p>
                 </div>
             @endforelse
         </div>
@@ -179,22 +179,22 @@
 
     {{-- Reply Form Section --}}
     <section class="panel discuss-reply-form-card mt-4">
-        <h3>Kirim Balasan</h3>
-        <p class="muted text-sm">Bagikan pemahaman, petunjuk, atau potongan query SQL yang relevan untuk membantu teman.</p>
+        <h3>Post a Reply</h3>
+        <p class="muted text-sm">Share your understanding, hints, or relevant SQL query snippets to help your classmates.</p>
 
         <form method="post" action="{{ route('siswa.fun-zone.discussions.reply', ['slug' => $discussion->slug]) }}">
             @csrf
 
             <div class="mb-3">
-                <label for="reply_content" class="form-label">Isi Balasan <span class="text-danger">*</span></label>
-                <textarea name="content" id="reply_content" rows="4" class="form-control @error('content') is-invalid @enderror" placeholder="Tuliskan saran atau penjelasanmu..." required>{{ old('content') }}</textarea>
+                <label for="reply_content" class="form-label">Reply Content <span class="text-danger">*</span></label>
+                <textarea name="content" id="reply_content" rows="4" class="form-control @error('content') is-invalid @enderror" placeholder="Write your suggestion or explanation..." required>{{ old('content') }}</textarea>
                 @error('content')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
 
             <div class="mb-3">
-                <label for="reply_sql_snippet" class="form-label">Potongan SQL <small class="text-muted">(Opsional)</small></label>
+                <label for="reply_sql_snippet" class="form-label">SQL Snippet <small class="text-muted">(Optional)</small></label>
                 <textarea name="sql_snippet" id="reply_sql_snippet" rows="3" class="form-control font-monospace discuss-sql-input @error('sql_snippet') is-invalid @enderror" placeholder="SELECT ... FROM ...">{{ old('sql_snippet') }}</textarea>
                 @error('sql_snippet')
                     <div class="invalid-feedback">{{ $message }}</div>
@@ -203,11 +203,11 @@
 
             <div class="d-flex justify-content-between align-items-center">
                 <button type="submit" class="btn btn-primary">
-                    <span>Kirim Balasan</span>
+                    <span>Post Reply</span>
                     <span aria-hidden="true">→</span>
                 </button>
                 <a href="{{ route('siswa.fun-zone.discussions') }}" class="btn btn-outline-secondary">
-                    ← Kembali ke Daftar Diskusi
+                    ← Back to Discussions
                 </a>
             </div>
         </form>

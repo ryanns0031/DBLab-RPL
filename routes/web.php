@@ -73,6 +73,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->group(function () {
     Route::post('/zona-santai/query-detective/reset', [QueryDetectiveController::class, 'reset'])->name('siswa.fun-zone.query-detective.reset');
     Route::post('/zona-santai/query-detective/new', [QueryDetectiveController::class, 'startNew'])->name('siswa.fun-zone.query-detective.new')->middleware('throttle:30,1');
     Route::get('/zona-santai/sql-shopkeeper', [SqlShopkeeperController::class, 'index'])->name('siswa.fun-zone.sql-shopkeeper');
+    Route::get('/zona-santai/sql-shopkeeper/history', [SqlShopkeeperController::class, 'history'])->name('siswa.fun-zone.sql-shopkeeper.history');
     Route::post('/zona-santai/sql-shopkeeper/query', [SqlShopkeeperController::class, 'query'])->name('siswa.fun-zone.sql-shopkeeper.query')->middleware('throttle:30,1');
     Route::post('/zona-santai/sql-shopkeeper/action', [SqlShopkeeperController::class, 'action'])->name('siswa.fun-zone.sql-shopkeeper.action')->middleware('throttle:30,1');
     Route::get('/zona-santai/database-fun-facts', [DatabaseFunFactsController::class, 'index'])->name('siswa.fun-zone.database-fun-facts');
@@ -91,7 +92,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->group(function () {
     Route::post('/zona-santai/{activity}', [LeisureController::class, 'submit'])->name('siswa.leisure.submit')->middleware('throttle:30,1');
     Route::get('/lab', [StudentController::class, 'lab']);
     Route::post('/lab/run', [StudentController::class, 'run'])->middleware('throttle:30,1');
-    Route::get('/progress', [StudentController::class, 'progress']);
+    Route::get('/progress', [StudentController::class, 'progress'])->name('siswa.progress');
     Route::get('/materials/{material}', [StudentController::class, 'material']);
     Route::post('/materials/{material}/complete', [StudentController::class, 'complete']);
     Route::get('/tests/{test}', [StudentController::class, 'test']);

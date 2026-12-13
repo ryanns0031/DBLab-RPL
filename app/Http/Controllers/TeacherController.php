@@ -25,10 +25,10 @@ class TeacherController extends Controller
     public function definition($kind)
     {
         return match ($kind) {
-            'materials' => [Material::class, 'Materi', ['title' => 'Judul', 'description' => 'Deskripsi', 'content' => 'Isi materi', 'youtube_url' => 'Link Video YouTube', 'class_id' => 'Kelas', 'week' => 'Minggu', 'sort_order' => 'Urutan', 'status' => 'Status', 'file' => 'File PDF / DOCX']],
-            'tests' => [LearningTest::class, 'Pre/Post Test', ['title' => 'Judul', 'class_id' => 'Kelas', 'type' => 'Jenis tes', 'duration_minutes' => 'Durasi pengerjaan (menit, kosongkan untuk tanpa batas waktu)', 'status' => 'Status']],
-            'challenges' => [Challenge::class, 'Challenge', ['title' => 'Judul', 'description' => 'Tugas', 'class_id' => 'Kelas', 'material_id' => 'Materi', 'difficulty' => 'Kesulitan', 'duration_minutes' => 'Batas waktu (menit, kosongkan untuk tanpa batas waktu)', 'expected_query' => 'Query jawaban (khusus guru)', 'points' => 'XP', 'status' => 'Status']],
-            'projects' => [Project::class, 'Project', ['title' => 'Judul', 'description' => 'Deskripsi', 'class_id' => 'Kelas', 'week' => 'Minggu', 'deadline_at' => 'Tanggal dan waktu deadline', 'allow_late_submissions' => 'Izinkan pengumpulan terlambat', 'status' => 'Status', 'steps' => 'Tahapan (satu per baris)']],default => abort(404)
+            'materials' => [Material::class, 'Materials', ['title' => 'Title', 'description' => 'Description', 'content' => 'Material content', 'youtube_url' => 'YouTube Video Link', 'class_id' => 'Class', 'week' => 'Week', 'sort_order' => 'Order', 'status' => 'Status', 'file' => 'PDF / DOCX File']],
+            'tests' => [LearningTest::class, 'Pre/Post Test', ['title' => 'Title', 'class_id' => 'Class', 'type' => 'Test type', 'duration_minutes' => 'Duration (minutes, leave blank for no time limit)', 'status' => 'Status']],
+            'challenges' => [Challenge::class, 'Challenge', ['title' => 'Title', 'description' => 'Task', 'class_id' => 'Class', 'material_id' => 'Material', 'difficulty' => 'Difficulty', 'duration_minutes' => 'Time limit (minutes, leave blank for no time limit)', 'expected_query' => 'Expected query (teacher only)', 'status' => 'Status']],
+            'projects' => [Project::class, 'Project', ['title' => 'Title', 'description' => 'Description', 'class_id' => 'Class', 'week' => 'Week', 'deadline_at' => 'Deadline date and time', 'allow_late_submissions' => 'Allow late submissions', 'status' => 'Status', 'steps' => 'Steps (one per line)']],default => abort(404)
         };
     }
 
@@ -56,16 +56,16 @@ return view('teacher.manage', compact('kind', 'title', 'fields', 'rows', 'edit')
         $rules += match ($kind) {
             'materials' => ['description' => 'required|string|max:2000', 'content' => 'required|string|max:100000', 'youtube_url' => ['nullable', 'string', 'max:2048', 'url', function ($attribute, $value, $fail) {
                 if ($value !== null && $value !== '' && YouTubeVideoUrl::videoId($value) === null) {
-                    $fail('Masukkan URL YouTube HTTPS yang valid (youtube.com atau youtu.be).');
+                    $fail('Please enter a valid HTTPS YouTube URL (youtube.com or youtu.be).');
                 }
             }], 'week' => 'required|integer|min:1|max:52', 'sort_order' => 'required|integer|min:1|max:999', 'file' => 'nullable|file|mimes:pdf,docx|max:10240'],
             'tests' => ['type' => 'required|in:pretest,posttest', 'duration_minutes' => 'nullable|integer|min:1|max:480'],
-            'challenges' => ['description' => 'required|string|max:5000', 'material_id' => ['required', Rule::exists('materials', 'id')->where('class_id', $r->input('class_id'))], 'difficulty' => 'required|in:Mudah,Menengah,Sulit', 'duration_minutes' => 'nullable|integer|min:1|max:480', 'expected_query' => 'required|string|max:4000', 'points' => 'required|integer|min:1|max:1000'],
+            'challenges' => ['description' => 'required|string|max:5000', 'material_id' => ['required', Rule::exists('materials', 'id')->where('class_id', $r->input('class_id'))], 'difficulty' => 'required|in:Mudah,Menengah,Sulit', 'duration_minutes' => 'nullable|integer|min:1|max:480', 'expected_query' => 'required|string|max:4000'],
             'projects' => ['description' => 'required|string|max:5000', 'week' => 'required|integer|min:1|max:52', 'deadline_at' => 'required_without:deadline|nullable|date_format:Y-m-d\\TH:i', 'deadline' => 'required_without:deadline_at|nullable|date_format:Y-m-d', 'allow_late_submissions' => 'sometimes|boolean', 'steps' => ($id ? 'nullable' : 'required').'|string|max:3000']
         };
         $d = $r->validate($rules);
         if ($id && (int) $d['class_id'] !== $item->class_id) {
-            return back()->withErrors(['class_id' => 'Kelas konten yang sudah dibuat tidak dapat diubah.']);
+            return back()->withErrors(['class_id' => 'The class of an existing item cannot be changed.']);
         }
         if ($kind === 'challenges') {
             try {
@@ -83,12 +83,12 @@ return view('teacher.manage', compact('kind', 'title', 'fields', 'rows', 'edit')
             $d['allow_late_submissions'] = $r->boolean('allow_late_submissions');
         }
         if ($kind === 'tests' && $id && $item->type !== $d['type'] && TestResult::where('test_id', $id)->exists()) {
-            return back()->withErrors(['type' => 'Jenis tes yang sudah dikerjakan tidak dapat diubah.']);
+            return back()->withErrors(['type' => 'The test type cannot be changed after students have started it.']);
         }
         $steps = isset($d['steps']) ? array_values(array_filter(array_map('trim', explode("\n", $d['steps'])))) : [];
         foreach ($steps as $step) {
             if (mb_strlen($step) > 190) {
-                return back()->withErrors(['steps' => 'Setiap tahap maksimal 190 karakter.']);
+                return back()->withErrors(['steps' => 'Each step may be at most 190 characters.']);
             }
         }
         unset($d['steps'],$d['file']);
@@ -111,9 +111,9 @@ return view('teacher.manage', compact('kind', 'title', 'fields', 'rows', 'edit')
                             $item->steps()->create(['title' => $s, 'sort_order' => $i + 1]);
                         }
                     } else {
-                        throw_if($steps !== $item->steps->pluck('title')->all(), ValidationException::withMessages(['steps' => 'Tahap yang sudah dibuat dikelola melalui tombol Tahapan.']));
+                        throw_if($steps !== $item->steps->pluck('title')->all(), ValidationException::withMessages(['steps' => 'Existing steps are managed via the Steps button.']));
                     }
-                }Audit::log('Pembelajaran disimpan: '.$item->title);
+                }Audit::log('Saved learning item: '.$item->title);
             });
         } catch (\Throwable $e) {
             if ($path) {
@@ -124,7 +124,7 @@ return view('teacher.manage', compact('kind', 'title', 'fields', 'rows', 'edit')
             Storage::disk('supabase_private')->delete($old);
         }
 
-return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
+return redirect('/guru/'.$kind)->with('success', 'Saved successfully.');
     }
 
     public function delete(string $kind, int $id)
@@ -139,10 +139,10 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
                 Storage::disk('supabase_private')->delete($path);
             }
         } catch (QueryException $e) {
-            return back()->withErrors(['delete' => 'Materi masih digunakan oleh challenge. Nonaktifkan atau hapus challenge terlebih dahulu.']);
-        }Audit::log('Pembelajaran dihapus: '.$item->title);
+            return back()->withErrors(['delete' => 'This material is still referenced by a challenge. Deactivate or delete the challenge first.']);
+        }Audit::log('Deleted learning item: '.$item->title);
 
-        return back()->with('success', 'Data dihapus.');
+        return back()->with('success', 'Deleted successfully.');
     }
 
     public function questions(Request $r, LearningTest $test)
@@ -159,7 +159,7 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
         $d = $r->validate(['question' => 'required|string|max:5000', 'option_a' => 'required|string|max:1000', 'option_b' => 'required|string|max:1000', 'option_c' => 'required|string|max:1000', 'option_d' => 'required|string|max:1000', 'correct_answer' => 'required|in:A,B,C,D']);
         $id ? $test->questions()->findOrFail($id)->update($d) : $test->questions()->create($d);
 
-        return redirect('/guru/tests/'.$test->id.'/questions')->with('success', 'Soal disimpan.');
+        return redirect('/guru/tests/'.$test->id.'/questions')->with('success', 'Question saved.');
     }
 
     public function deleteQuestion(LearningTest $test, int $id)
@@ -167,7 +167,7 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
         Gate::authorize('manage', $test);
         $test->questions()->findOrFail($id)->delete();
 
-        return back()->with('success', 'Soal dihapus.');
+        return back()->with('success', 'Question deleted.');
     }
 
     public function steps(Request $r, Project $project)
@@ -183,7 +183,7 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
         $d = $r->validate(['title' => 'required|string|max:190', 'sort_order' => 'required|integer|min:1|max:100']);
         $id ? $project->steps()->findOrFail($id)->update($d) : $project->steps()->create($d);
 
-        return back()->with('success', 'Tahapan disimpan.');
+        return back()->with('success', 'Step saved.');
     }
 
     public function deleteStep(Project $project, int $id)
@@ -191,7 +191,7 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
         Gate::authorize('manage', $project);
         $project->steps()->findOrFail($id)->delete();
 
-        return back()->with('success', 'Tahapan dihapus.');
+        return back()->with('success', 'Step deleted.');
     }
 
     public function submissions(Project $project)
@@ -206,7 +206,7 @@ return redirect('/guru/'.$kind)->with('success', 'Data berhasil disimpan.');
         Gate::authorize('manage', $submission->project);
         $submission->update($r->validate(['score' => 'required|integer|min:0|max:100', 'feedback' => 'nullable|string|max:2000']));
 
-        return back()->with('success', 'Nilai project disimpan.');
+        return back()->with('success', 'Project grade saved.');
     }
 
     public function download(ProjectSubmission $submission)

@@ -21,27 +21,27 @@ class DatabaseFunFactsController extends Controller
 
     public const TRIVIA_LIST = [
         [
-            'text' => 'Dunia menghasilkan lebih dari 2,5 quintillion bytes data setiap hari! Data ini sebagian besar disimpan dan dikelola menggunakan database modern.',
+            'text' => 'The world generates more than 2.5 quintillion bytes of data every day! Most of this data is stored and managed using modern databases.',
             'source' => 'World Economic Forum & IDC Global DataSphere Report',
         ],
         [
-            'text' => 'Model Database Relasional pertama kali dicetuskan oleh Edgar F. Codd di IBM pada tahun 1970 dalam makalah ilmiah yang merevolusi cara dunia menyimpan data.',
+            'text' => 'The Relational Database Model was first proposed by Edgar F. Codd at IBM in 1970 in a landmark paper that revolutionized how the world stores data.',
             'source' => 'Communications of the ACM, Vol. 13 No. 6 (1970)',
         ],
         [
-            'text' => 'Bahasa SQL distandarisasi oleh ANSI pada tahun 1986 dan ISO pada tahun 1987. Hingga kini, SQL tetap menjadi bahasa basis data paling populer di dunia industri.',
+            'text' => 'SQL was standardized by ANSI in 1986 and ISO in 1987. Today, SQL remains the most widely used database language in industry.',
             'source' => 'ISO/IEC 9075 Database Language SQL Standard',
         ],
         [
-            'text' => 'Struktur indeks B-Tree yang digunakan pada database seperti MySQL dan PostgreSQL mampu menemukan 1 baris dari 100 juta record hanya dalam 4-5 kali pembacaan disk.',
+            'text' => 'B-Tree index structures used in databases like MySQL and PostgreSQL can locate 1 row out of 100 million records in just 4–5 disk reads.',
             'source' => 'Database System Concepts (Silberschatz, Korth & Sudarshan)',
         ],
         [
-            'text' => 'Mesin ATM dan transaksi kartu bank mengandalkan prinsip ACID (Atomicity, Consistency, Isolation, Durability) agar saldo tidak pernah salah terpotong saat terjadi gangguan listrik.',
+            'text' => 'ATM machines and bank card transactions rely on ACID principles (Atomicity, Consistency, Isolation, Durability) so balances are never wrongly deducted during a power outage.',
             'source' => 'Transaction Processing: Concepts and Techniques (Jim Gray)',
         ],
         [
-            'text' => 'Aplikasi peta digital seperti Google Maps dan OpenStreetMap menggunakan Spatial Database dengan indeks R-Tree untuk menghitung rute tercepat dalam hitungan milidetik.',
+            'text' => 'Digital map apps like Google Maps and OpenStreetMap use Spatial Databases with R-Tree indexes to compute the fastest routes in milliseconds.',
             'source' => 'ACM SIGMOD Spatial Database Indexing Standards',
         ],
     ];
@@ -208,7 +208,7 @@ class DatabaseFunFactsController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Fakta berhasil ditandai sebagai sudah dibaca.');
+        return back()->with('success', 'Fact marked as read.');
     }
 
     public function trivia(): JsonResponse

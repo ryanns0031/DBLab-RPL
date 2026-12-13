@@ -65,7 +65,7 @@ class YouTubeMaterialTest extends TestCase
             ->assertOk()
             ->assertSee('type="url"', false)
             ->assertSee('value="https://youtu.be/dQw4w9WgXcQ"', false)
-            ->assertSee('Link Video YouTube');
+            ->assertSee('YouTube Video Link');
 
         $this->actingAs($student)
             ->get('/siswa/materials/'.$material->id)
@@ -73,7 +73,7 @@ class YouTubeMaterialTest extends TestCase
             ->assertSee('https://www.youtube.com/embed/dQw4w9WgXcQ', false)
             ->assertSee('loading="lazy"', false)
             ->assertSee('Isi materi tetap tersedia.')
-            ->assertSee('buka video di YouTube');
+            ->assertSee('open the video on YouTube');
 
         $this->actingAs($teacher)
             ->post('/guru/materials/'.$material->id, $data + ['youtube_url' => ''])

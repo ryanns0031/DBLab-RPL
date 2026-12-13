@@ -67,9 +67,9 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
     {
         Gate::authorize('view', $material);
         MaterialProgress::firstOrCreate(['student_id' => auth()->id(), 'material_id' => $material->id]);
-        Audit::log('Materi dipelajari: '.$material->title);
+        Audit::log('Material completed: '.$material->title);
 
-        return back()->with('success', 'Progress materi disimpan.');
+        return back()->with('success', 'Material progress saved.');
     }
 
     public function test(LearningTest $test)
@@ -92,7 +92,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
     {
         Gate::authorize('view', $test);
         if (! $test->questions()->exists()) {
-            return back()->withErrors(['test' => 'Guru belum menambahkan soal.']);
+            return back()->withErrors(['test' => 'The teacher has not added any questions yet.']);
         }
         $startedAt = now();
         TestResult::firstOrCreate(
@@ -116,7 +116,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
 
         DB::transaction(function () use ($test, $data, &$expired, &$saved) {
             $result = TestResult::where('student_id', auth()->id())->where('test_id', $test->id)->lockForUpdate()->firstOrFail();
-            abort_if($result->submitted_at, 409, 'Tes sudah dikumpulkan.');
+            abort_if($result->submitted_at, 409, 'Test has already been submitted.');
 
             if ($result->ends_at && now()->greaterThanOrEqualTo($result->ends_at)) {
                 $this->finalizeLockedTest($result, $test->title);
@@ -136,7 +136,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
         });
 
         if ($expired) {
-            return response()->json(['message' => 'Waktu tes telah habis. Jawaban terakhir yang tersimpan sudah dinilai.'], 409);
+            return response()->json(['message' => 'Test time has expired. Your last saved answers have been graded.'], 409);
         }
 
         return response()->json(['saved' => $saved]);
@@ -148,7 +148,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
         $expired = false;
         DB::transaction(function () use ($r, $test, &$expired) {
             $result = TestResult::where('student_id', auth()->id())->where('test_id', $test->id)->lockForUpdate()->firstOrFail();
-            abort_if($result->submitted_at, 409, 'Tes sudah dikumpulkan.');
+            abort_if($result->submitted_at, 409, 'Test has already been submitted.');
 
             if ($result->ends_at && now()->greaterThanOrEqualTo($result->ends_at)) {
                 $this->finalizeLockedTest($result, $test->title);
@@ -168,10 +168,10 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
                 $correct += $yes;
                 TestAnswer::updateOrCreate(['test_result_id' => $result->id, 'question_id' => $q['id']], ['answer' => $answer, 'correct' => $yes]);
             }$result->update(['score' => round(100 * $correct / count($result->snapshot), 2), 'submitted_at' => now()]);
-            Audit::log('Tes diselesaikan: '.$test->title);
+            Audit::log('Test completed: '.$test->title);
         });
 
-        return back()->with('success', $expired ? 'Waktu tes berakhir. Jawaban terakhir yang tersimpan telah dinilai.' : 'Jawaban disimpan dan nilai telah dihitung.');
+        return back()->with('success', $expired ? 'Test time expired. Your last saved answers have been graded.' : 'Answers saved and score calculated.');
     }
 
     private function finalizeExpiredTest(int $resultId, string $testTitle): void
@@ -195,7 +195,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
             'score' => $result->snapshot ? round(100 * $correct / count($result->snapshot), 2) : 0,
             'submitted_at' => now(),
         ]);
-        Audit::log('Tes berakhir karena waktu habis: '.$testTitle);
+        Audit::log('Test ended due to timeout: '.$testTitle);
     }
 
     public function lab()
@@ -264,7 +264,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
         Gate::authorize('view', $challenge);
         $data = request()->validate(['query' => 'nullable|string|max:4000']);
         $submission = ChallengeSubmission::where('student_id', auth()->id())->where('challenge_id', $challenge->id)->firstOrFail();
-        abort_unless($submission->status === 'berlangsung' && $submission->ends_at && now()->greaterThanOrEqualTo($submission->ends_at), 409, 'Challenge masih berlangsung.');
+        abort_unless($submission->status === 'berlangsung' && $submission->ends_at && now()->greaterThanOrEqualTo($submission->ends_at), 409, 'Challenge is still active.');
         $submission->update(['status' => 'kedaluwarsa', 'query' => $data['query'] ?? $submission->query]);
 
         return response()->json(['expired' => true]);
@@ -279,7 +279,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
                 $submission->update(['status' => 'kedaluwarsa']);
             }
 
-            return back()->withErrors(['query' => 'Waktu challenge telah berakhir atau sesi belum dimulai. Mulai sesi baru untuk mencoba lagi.']);
+            return back()->withErrors(['query' => 'Challenge time has expired or the session has not started. Start a new session to try again.']);
         }
         $d = $r->validate(['query' => 'required|string|max:4000']);
         try {
@@ -303,15 +303,15 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
 
                 return;
             }
-            $s->fill(['query' => $d['query'], 'status' => $ok ? 'selesai' : 'berlangsung', 'score' => $ok ? $challenge->points : 0, 'attempt' => $s->attempt + 1, 'completed_at' => $ok ? now() : null])->save();
-            Audit::log('Challenge '.($ok ? 'selesai' : 'dicoba').': '.$challenge->title);
+            $s->fill(['query' => $d['query'], 'status' => $ok ? 'selesai' : 'berlangsung', 'attempt' => $s->attempt + 1, 'completed_at' => $ok ? now() : null])->save();
+            Audit::log('Challenge '.($ok ? 'completed' : 'attempted').': '.$challenge->title);
         });
 
         if ($expired) {
-            return back()->withErrors(['query' => 'Waktu challenge habis sebelum jawaban selesai diperiksa. Mulai sesi baru untuk mencoba lagi.']);
+            return back()->withErrors(['query' => 'Challenge time ran out before your answer finished grading. Start a new session to try again.']);
         }
 
-        return back()->withInput()->with($ok ? 'success' : 'feedback', $ok ? 'Challenge selesai! +'.$challenge->points.' XP (diberikan satu kali).' : 'Query berjalan, tetapi hasil belum sesuai. Periksa kolom dan kondisi WHERE.');
+        return back()->withInput()->with($ok ? 'success' : 'feedback', $ok ? 'Challenge completed! Your answer passed verification.' : 'Query ran, but the output does not match yet. Check your columns and WHERE conditions.');
     }
 
     public function project(Project $project)
@@ -334,7 +334,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
         $key = ['student_id' => auth()->id(), 'project_step_id' => $step->id];
         $r->boolean('complete') ? StudentProjectStep::firstOrCreate($key) : StudentProjectStep::where($key)->delete();
 
-        return back()->with('success', 'Progress project diperbarui.');
+        return back()->with('success', 'Project progress updated.');
     }
 
     public function submitProject(Request $r, Project $project)
@@ -352,7 +352,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
                 $deadlineAt = $lockedProject->deadline_at ?? Carbon::parse($lockedProject->deadline)->endOfDay();
                 $isLate = now()->greaterThanOrEqualTo($deadlineAt);
                 if ($isLate && ! $lockedProject->allow_late_submissions) {
-                    throw \Illuminate\Validation\ValidationException::withMessages(['project' => 'Deadline project telah berakhir. Guru tidak mengizinkan pengumpulan terlambat.']);
+                    throw \Illuminate\Validation\ValidationException::withMessages(['project' => 'The project deadline has passed. Late submissions are not allowed.']);
                 }
 
                 $submission = ProjectSubmission::where('student_id', auth()->id())
@@ -366,7 +366,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
                     $submission->original_name = $originalName;
                 }
                 $submission->save();
-                Audit::log('Project dikumpulkan'.($isLate ? ' terlambat' : '').': '.$lockedProject->title);
+                Audit::log('Project submitted'.($isLate ? ' late' : '').': '.$lockedProject->title);
             });
         } catch (\Throwable $e) {
             if ($filePath) {
@@ -383,7 +383,7 @@ return view('student.list', ['kind' => $kind, 'rows' => $r->user()->schoolClass?
             }
         }
 
-        return back()->with('success', $isLate ? 'Project berhasil dikumpulkan dan ditandai terlambat.' : 'Project berhasil dikumpulkan.');
+        return back()->with('success', $isLate ? 'Project submitted and marked late.' : 'Project submitted successfully.');
     }
 
     public function progress(Progress $p)

@@ -37,14 +37,14 @@ class DatabaseFunFactsTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Database Fun Facts')
-            ->assertSee('Fakta Menarik')
-            ->assertSee('Progress Eksplorasi')
-            ->assertSee('Rekomendasi Topik')
-            ->assertSee('Tahukah Kamu?');
+            ->assertSee('Fun Facts')
+            ->assertSee('Exploration Progress')
+            ->assertSee('Recommended Topics')
+            ->assertSee('Did You Know?');
 
         // Check breadcrumb
         $response->assertSee('Dashboard')
-            ->assertSee('Zona Santai')
+            ->assertSee('Fun Zone')
             ->assertSee('Database Fun Facts');
     }
 
@@ -126,12 +126,12 @@ class DatabaseFunFactsTest extends TestCase
 
         $response->assertOk()
             ->assertSee($fact->title)
-            ->assertSee('Penjelasan Lengkap')
-            ->assertSee('Contoh Penerapan Nyata')
-            ->assertSee('Konsep Database yang Berkaitan')
-            ->assertSee('Hubungannya dengan SQL')
-            ->assertSee('Status: Sudah dibaca')
-            ->assertSee('Kembali ke Database Fun Facts');
+            ->assertSee('Full Explanation')
+            ->assertSee('Real-World Application')
+            ->assertSee('Related Database Concepts')
+            ->assertSee('Connection to SQL')
+            ->assertSee('Status: Read')
+            ->assertSee('Back to Database Fun Facts');
 
         // Progress record created in database
         $this->assertDatabaseHas('database_fun_fact_reads', [
@@ -231,6 +231,6 @@ class DatabaseFunFactsTest extends TestCase
         $response->assertOk()
             ->assertJsonStructure(['trivia' => [['text', 'source']]]);
 
-        $this->assertStringContainsString('2,5 quintillion bytes', $response->json('trivia.0.text'));
+        $this->assertStringContainsString('2.5 quintillion bytes', $response->json('trivia.0.text'));
     }
 }

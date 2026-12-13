@@ -6,7 +6,7 @@
     <nav class="leisure-breadcrumb" aria-label="Breadcrumb">
         <a href="/siswa/dashboard">Dashboard</a>
         <span aria-hidden="true">›</span>
-        <a href="{{ route('siswa.leisure') }}">Zona Santai</a>
+        <a href="{{ route('siswa.leisure') }}">Fun Zone</a>
         <span aria-hidden="true">›</span>
         <span aria-current="page">Database Fun Facts</span>
     </nav>
@@ -15,7 +15,7 @@
     <header class="facts-hero">
         <div class="facts-hero-content">
             <h1>Database Fun Facts</h1>
-            <p>Jelajahi fakta menarik seputar database dan teknologi di dunia nyata. Temukan bagaimana database digunakan di berbagai bidang dan perluas pengetahuanmu!</p>
+            <p>Explore fascinating facts about databases and technology in the real world. Discover how databases power different industries and expand your knowledge!</p>
         </div>
         <div class="facts-hero-art" aria-hidden="true">
             <svg class="facts-banner-svg" viewBox="0 0 320 160" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -102,7 +102,18 @@
     </header>
 
     {{-- Category Filters --}}
-    <nav class="facts-categories" aria-label="Kategori Fakta">
+    @php
+        $categoryLabels = [
+            'Semua' => 'All',
+            'Dunia Nyata' => 'Real World',
+            'Teknologi' => 'Technology',
+            'Game & Hiburan' => 'Games & Entertainment',
+            'Edukasi' => 'Education',
+            'Bisnis' => 'Business',
+            'Inovasi' => 'Innovation',
+        ];
+    @endphp
+    <nav class="facts-categories" aria-label="Fact Categories">
         @foreach($categories as $cat)
             @php
                 $isActive = ($selectedCategory === $cat);
@@ -143,7 +154,7 @@
                             ❖
                     @endswitch
                 </span>
-                <span>{{ $cat }}</span>
+                <span>{{ $categoryLabels[$cat] ?? $cat }}</span>
             </a>
         @endforeach
     </nav>
@@ -154,8 +165,8 @@
         <main class="facts-main-column">
             <div class="facts-bar">
                 <div>
-                    <h2>Fakta Menarik</h2>
-                    <small class="muted">Menampilkan {{ $facts->count() }} topik</small>
+                    <h2>Fun Facts</h2>
+                    <small class="muted">Showing {{ $facts->count() }} topics</small>
                 </div>
                 <div class="facts-bar-actions">
                     <form method="get" action="{{ route('siswa.fun-zone.database-fun-facts') }}" class="facts-search-form">
@@ -163,17 +174,17 @@
                             <input type="hidden" name="category" value="{{ $selectedCategory }}">
                         @endif
                         <input type="hidden" name="sort" value="{{ $sort }}">
-                        <input type="search" name="q" value="{{ $search }}" placeholder="Cari topik fakta..." aria-label="Cari topik fakta" class="facts-search-input">
+                        <input type="search" name="q" value="{{ $search }}" placeholder="Search fact topics..." aria-label="Search fact topics" class="facts-search-input">
                         @if($search)
-                            <a href="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => ($sort !== 'terbaru' ? $sort : null)])) }}" class="facts-search-clear" title="Hapus pencarian">✕</a>
+                            <a href="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => ($sort !== 'terbaru' ? $sort : null)])) }}" class="facts-search-clear" title="Clear search">✕</a>
                         @endif
                     </form>
                     <div class="facts-sort-wrap">
-                        <label for="sortSelect">Urutkan:</label>
+                        <label for="sortSelect">Sort:</label>
                         <select id="sortSelect" class="form-select form-select-sm facts-sort-select" onchange="location.href=this.value;">
-                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'terbaru', 'q' => ($search ?: null)])) }}" @selected($sort === 'terbaru')>Terbaru</option>
-                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'terlama', 'q' => ($search ?: null)])) }}" @selected($sort === 'terlama')>Terlama</option>
-                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'az', 'q' => ($search ?: null)])) }}" @selected($sort === 'az')>Judul A–Z</option>
+                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'terbaru', 'q' => ($search ?: null)])) }}" @selected($sort === 'terbaru')>Newest</option>
+                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'terlama', 'q' => ($search ?: null)])) }}" @selected($sort === 'terlama')>Oldest</option>
+                            <option value="{{ route('siswa.fun-zone.database-fun-facts', array_filter(['category' => ($selectedCategory !== 'Semua' ? $selectedCategory : null), 'sort' => 'az', 'q' => ($search ?: null)])) }}" @selected($sort === 'az')>Title A–Z</option>
                         </select>
                     </div>
                 </div>
@@ -182,9 +193,9 @@
             @if($facts->isEmpty())
                 <div class="facts-empty panel">
                     <span class="facts-empty-icon" aria-hidden="true">🔍</span>
-                    <h3>Tidak ada fakta yang sesuai</h3>
-                    <p class="muted">Coba gunakan kata kunci pencarian lain atau pilih kategori Semua.</p>
-                    <a href="{{ route('siswa.fun-zone.database-fun-facts') }}" class="btn btn-sm btn-primary">Lihat Semua Fakta</a>
+                    <h3>No matching facts found</h3>
+                    <p class="muted">Try another search keyword or select the All category.</p>
+                    <a href="{{ route('siswa.fun-zone.database-fun-facts') }}" class="btn btn-sm btn-primary">View All Facts</a>
                 </div>
             @else
                 <div class="facts-cards-grid">
@@ -205,17 +216,17 @@
                             <div class="facts-card-header">
                                 <span class="facts-badge {{ $catClass }}">
                                     @switch($fact->category)
-                                        @case('Dunia Nyata') 🌐 Dunia Nyata @break
-                                        @case('Game & Hiburan') 🎮 Game & Hiburan @break
-                                        @case('Bisnis') 💼 Bisnis @break
-                                        @case('Teknologi') ⚡ Teknologi @break
-                                        @case('Edukasi') 🎓 Edukasi @break
-                                        @case('Inovasi') 💡 Inovasi @break
+                                        @case('Dunia Nyata') 🌐 Real World @break
+                                        @case('Game & Hiburan') 🎮 Games &amp; Entertainment @break
+                                        @case('Bisnis') 💼 Business @break
+                                        @case('Teknologi') ⚡ Technology @break
+                                        @case('Edukasi') 🎓 Education @break
+                                        @case('Inovasi') 💡 Innovation @break
                                         @default ❖ {{ $fact->category }}
                                     @endswitch
                                 </span>
                                 @if($isRead)
-                                    <span class="facts-read-badge" title="Fakta ini sudah kamu baca">✓ Sudah dibaca</span>
+                                    <span class="facts-read-badge" title="You have read this fact">✓ Read</span>
                                 @endif
                             </div>
 
@@ -232,7 +243,7 @@
 
                             <div class="facts-card-footer">
                                 <a href="{{ route('siswa.fun-zone.database-fun-facts.show', ['slug' => $fact->slug]) }}" class="facts-read-btn">
-                                    <span>Baca Selengkapnya</span>
+                                    <span>Read More</span>
                                     <span class="btn-arrow" aria-hidden="true">→</span>
                                 </a>
                             </div>
@@ -242,13 +253,13 @@
             @endif
         </main>
 
-        {{-- Right Column / Sidebar: Progress, Recommendations, Tahukah Kamu --}}
+        {{-- Right Column / Sidebar: Progress, Recommendations, Did You Know --}}
         <aside class="facts-sidebar">
-            {{-- Panel 1: Progress Eksplorasi --}}
+            {{-- Panel 1: Exploration Progress --}}
             <section class="facts-side-panel facts-progress-panel">
                 <div class="facts-panel-title">
                     <span class="facts-panel-icon target" aria-hidden="true">🎯</span>
-                    <h3>Progress Eksplorasi</h3>
+                    <h3>Exploration Progress</h3>
                 </div>
                 <div class="facts-progress-body">
                     <div class="facts-ring-wrap" style="--p: {{ $progressPercent }};">
@@ -262,25 +273,25 @@
                     </div>
                     <div class="facts-progress-info">
                         <b>{{ $readCount }} / {{ $totalFacts }}</b>
-                        <span>Fakta telah dibaca</span>
+                        <span>Facts read</span>
                         @if($progressPercent === 0)
-                            <small class="muted">Mulai eksplorasi fakta pertamamu!</small>
+                            <small class="muted">Start exploring your first fact!</small>
                         @elseif($progressPercent === 100)
-                            <small class="text-success">Luar biasa! Semua fakta telah selesai dibaca.</small>
+                            <small class="text-success">Awesome! You have read every fact.</small>
                         @else
-                            <small class="muted">{{ $totalFacts - $readCount }} topik tersisa</small>
+                            <small class="muted">{{ $totalFacts - $readCount }} topics remaining</small>
                         @endif
                     </div>
                 </div>
             </section>
 
-            {{-- Panel 2: Rekomendasi Topik --}}
+            {{-- Panel 2: Recommended Topics --}}
             <section class="facts-side-panel facts-rec-panel">
                 <div class="facts-panel-title">
                     <span class="facts-panel-icon bulb" aria-hidden="true">💡</span>
-                    <h3>Rekomendasi Topik</h3>
+                    <h3>Recommended Topics</h3>
                 </div>
-                <p class="facts-rec-lead">Topik menarik yang bisa kamu jelajahi selanjutnya:</p>
+                <p class="facts-rec-lead">Interesting topics you can explore next:</p>
 
                 <div class="facts-rec-list">
                     @forelse($recommendations as $rec)
@@ -301,30 +312,30 @@
                             <span class="facts-rec-arrow" aria-hidden="true">›</span>
                         </a>
                     @empty
-                        <p class="muted">Belum ada rekomendasi lanjutan.</p>
+                        <p class="muted">No more recommendations yet.</p>
                     @endforelse
                 </div>
 
                 <a href="{{ route('siswa.fun-zone.database-fun-facts') }}" class="btn btn-primary facts-all-btn">
                     <span aria-hidden="true">✈</span>
-                    <span>Lihat Semua Topik</span>
+                    <span>View All Topics</span>
                 </a>
             </section>
 
-            {{-- Panel 3: Tahukah Kamu? --}}
+            {{-- Panel 3: Did You Know? --}}
             <section class="facts-side-panel facts-trivia-panel">
                 <div class="facts-panel-title">
                     <span class="facts-panel-icon book" aria-hidden="true">📖</span>
-                    <h3>Tahukah Kamu?</h3>
+                    <h3>Did You Know?</h3>
                 </div>
                 <div class="facts-trivia-content" id="triviaContainer">
                     <p class="facts-trivia-text" id="triviaText">{{ $trivia['text'] }}</p>
-                    <small class="facts-trivia-source" id="triviaSource">Sumber: {{ $trivia['source'] }}</small>
+                    <small class="facts-trivia-source" id="triviaSource">Source: {{ $trivia['source'] }}</small>
                 </div>
 
                 <div class="facts-trivia-actions">
                     <button type="button" class="btn btn-sm btn-outline-secondary facts-next-trivia-btn" id="nextTriviaBtn">
-                        <span aria-hidden="true">↻</span> Fakta Berikutnya
+                        <span aria-hidden="true">↻</span> Next Fact
                     </button>
                 </div>
 
@@ -384,7 +395,7 @@
             sourceEl.style.opacity = '0';
             setTimeout(() => {
                 textEl.textContent = triviaList[currentIndex].text;
-                sourceEl.textContent = 'Sumber: ' + triviaList[currentIndex].source;
+                sourceEl.textContent = 'Source: ' + triviaList[currentIndex].source;
                 textEl.style.opacity = '1';
                 sourceEl.style.opacity = '1';
             }, 180);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SqlShopkeeperProgress;
+use App\Models\SqlShopkeeperQueryHistory;
 use App\Services\SqlShopkeeperGame;
 use App\Services\SqlShopkeeperSandbox;
 use Illuminate\Http\JsonResponse;
@@ -19,18 +20,18 @@ class SqlShopkeeperController extends Controller
         return view('student.leisure.sql-shopkeeper', [
             'gameState' => $progress->game_state,
             'highestLevel' => $progress->highest_level,
-            'gameXp' => $progress->game_xp,
             'items' => $game::ITEMS,
             'tables' => $game->tables($progress->game_state),
             'missions' => [
-                1 => ['title' => 'Rak Hampir Kosong', 'concept' => 'SELECT · WHERE · ORDER BY', 'brief' => 'Cari barang dengan stok kurang dari lima. Gunakan hasilnya untuk memilih dua produk yang perlu diisi ulang.', 'hint' => 'Petunjuk 1: bandingkan kolom stok dengan angka 5. Petunjuk 2: urutkan stok paling sedikit di atas.', 'starter' => "SELECT nama_barang, stok\nFROM barang\nWHERE stok < 5\nORDER BY stok ASC;", 'action' => 'Pilih barang di rak dan restock 8 unit.'],
-                2 => ['title' => 'Favorit Pelanggan', 'concept' => 'SUM · GROUP BY · ORDER BY', 'brief' => 'Temukan barang yang paling banyak terjual dari riwayat detail penjualan.', 'hint' => 'Jumlahkan detail_penjualan.jumlah per barang, lalu urutkan total terbesar terlebih dahulu.', 'starter' => "SELECT barang.nama_barang, SUM(detail_penjualan.jumlah) AS total_terjual\nFROM detail_penjualan\nJOIN barang ON barang.id = detail_penjualan.barang_id\nGROUP BY barang.id, barang.nama_barang\nORDER BY total_terjual DESC, barang.nama_barang ASC;", 'action' => 'Jalankan query dan submit untuk membuka laporan berikutnya.'],
-                3 => ['title' => 'Laporan Kasir', 'concept' => 'COUNT · SUM', 'brief' => 'Hitung jumlah transaksi dan total pemasukan toko. Transaksi pelanggan yang kamu layani ikut masuk ke laporan.', 'hint' => 'Gunakan COUNT(*) dan SUM(total) pada tabel penjualan. Beri alias jumlah_transaksi dan total_pemasukan.', 'starter' => "SELECT COUNT(*) AS jumlah_transaksi,\n       SUM(total) AS total_pemasukan\nFROM penjualan;", 'action' => 'Submit ringkasan untuk membuka daftar pemasok.'],
-                4 => ['title' => 'Kontak Pemasok', 'concept' => 'JOIN · WHERE · ORDER BY', 'brief' => 'Cari barang di bawah stok minimum beserta nama pemasoknya.', 'hint' => 'Hubungkan barang.pemasok_id dengan pemasok.id, lalu bandingkan stok terhadap stok_minimum.', 'starter' => "SELECT barang.nama_barang, barang.stok, pemasok.nama_pemasok\nFROM barang\nJOIN pemasok ON pemasok.id = barang.pemasok_id\nWHERE barang.stok < barang.stok_minimum\nORDER BY barang.stok ASC, barang.nama_barang ASC;", 'action' => 'Submit hasil JOIN untuk membuka keputusan bisnis.'],
-                5 => ['title' => 'Prioritas Pemesanan', 'concept' => 'JOIN · Ekspresi · ORDER BY', 'brief' => 'Susun prioritas restock berdasarkan selisih stok terhadap batas minimum. Terapkan rekomendasi teratas untuk menyelesaikan simulasi.', 'hint' => 'Buat kolom prioritas dari stok_minimum - stok. Prioritas terbesar harus tampil lebih dulu.', 'starter' => "SELECT barang.nama_barang, barang.stok, barang.stok_minimum,\n       barang.stok_minimum - barang.stok AS prioritas,\n       pemasok.nama_pemasok\nFROM barang\nJOIN pemasok ON pemasok.id = barang.pemasok_id\nWHERE barang.stok < barang.stok_minimum\nORDER BY prioritas DESC, barang.nama_barang ASC;", 'action' => 'Pilih barang prioritas tertinggi di area gudang lalu pesan stok.'],
+                1 => ['title' => 'Almost Empty Racks', 'concept' => 'SELECT · WHERE · ORDER BY', 'brief' => 'Find products with stock less than five. Use the result to choose two products to restock.', 'hint' => 'Hint 1: compare the stok column against 5. Hint 2: sort with the lowest stock at the top.', 'starter' => "SELECT nama_barang, stok\nFROM barang\nWHERE stok < 5\nORDER BY stok ASC;", 'action' => 'Select an item on the rack and restock 8 units.'],
+                2 => ['title' => 'Customer Favorites', 'concept' => 'SUM · GROUP BY · ORDER BY', 'brief' => 'Find the best-selling products from the sales detail history.', 'hint' => 'Sum detail_penjualan.jumlah per product, then sort by highest total first.', 'starter' => "SELECT barang.nama_barang, SUM(detail_penjualan.jumlah) AS total_terjual\nFROM detail_penjualan\nJOIN barang ON barang.id = detail_penjualan.barang_id\nGROUP BY barang.id, barang.nama_barang\nORDER BY total_terjual DESC, barang.nama_barang ASC;", 'action' => 'Run and submit the query to unlock the next report.'],
+                3 => ['title' => 'Cashier Report', 'concept' => 'COUNT · SUM', 'brief' => 'Count total transactions and total store revenue. Customers you serve are included in the report.', 'hint' => 'Use COUNT(*) and SUM(total) on the penjualan table. Alias them as jumlah_transaksi and total_pemasukan.', 'starter' => "SELECT COUNT(*) AS jumlah_transaksi,\n       SUM(total) AS total_pemasukan\nFROM penjualan;", 'action' => 'Submit the summary to unlock the supplier list.'],
+                4 => ['title' => 'Supplier Contacts', 'concept' => 'JOIN · WHERE · ORDER BY', 'brief' => 'Find products below minimum stock along with their supplier names.', 'hint' => 'Join barang.pemasok_id with pemasok.id, then compare stok against stok_minimum.', 'starter' => "SELECT barang.nama_barang, barang.stok, pemasok.nama_pemasok\nFROM barang\nJOIN pemasok ON pemasok.id = barang.pemasok_id\nWHERE barang.stok < barang.stok_minimum\nORDER BY barang.stok ASC, barang.nama_barang ASC;", 'action' => 'Submit the JOIN result to unlock business decisions.'],
+                5 => ['title' => 'Restock Priority', 'concept' => 'JOIN · Expressions · ORDER BY', 'brief' => 'Rank restock priority by the gap between minimum threshold and current stock. Apply the top recommendation to finish the simulation.', 'hint' => 'Create a prioritas column from stok_minimum - stok. Highest priority must appear first.', 'starter' => "SELECT barang.nama_barang, barang.stok, barang.stok_minimum,\n       barang.stok_minimum - barang.stok AS prioritas,\n       pemasok.nama_pemasok\nFROM barang\nJOIN pemasok ON pemasok.id = barang.pemasok_id\nWHERE barang.stok < barang.stok_minimum\nORDER BY prioritas DESC, barang.nama_barang ASC;", 'action' => 'Pick the highest-priority item in the stockroom and order stock.'],
             ],
             'queryUrl' => route('siswa.fun-zone.sql-shopkeeper.query'),
             'actionUrl' => route('siswa.fun-zone.sql-shopkeeper.action'),
+            'historyUrl' => route('siswa.fun-zone.sql-shopkeeper.history'),
             'catalogUrl' => route('siswa.leisure.activity', ['activity' => 'mini-games-sql']),
         ]);
     }
@@ -47,24 +48,50 @@ class SqlShopkeeperController extends Controller
             $progress = $this->progress($game, true);
             $state = $progress->game_state;
             $level = (int) $data['level'];
-            abort_if($level > $progress->highest_level, 403, 'Selesaikan misi sebelumnya dahulu.');
+            abort_if($level > $progress->highest_level, 403, 'Complete the previous mission first.');
+            $started = hrtime(true);
             try {
                 $result = $sandbox->run($data['query'], $state);
             } catch (\InvalidArgumentException $error) {
+                SqlShopkeeperQueryHistory::create([
+                    'student_id' => $request->user()->id,
+                    'level' => $level,
+                    'mission_title' => $this->missionTitle($level),
+                    'query' => $this->safeQueryForHistory($data['query']),
+                    'command' => $this->queryCommand($data['query']),
+                    'status' => false,
+                    'error_message' => mb_substr($error->getMessage(), 0, 2000),
+                    'duration_ms' => (int) round((hrtime(true) - $started) / 1_000_000),
+                ]);
                 return response()->json(['ok' => false, 'message' => $error->getMessage()], 422);
             }
 
+            SqlShopkeeperQueryHistory::create([
+                'student_id' => $request->user()->id,
+                'level' => $level,
+                'mission_title' => $this->missionTitle($level),
+                'query' => $this->safeQueryForHistory($data['query']),
+                'command' => $this->queryCommand($data['query']),
+                'status' => true,
+                'duration_ms' => (int) round($result['ms'] ?? ((hrtime(true) - $started) / 1_000_000)),
+                'result_summary' => [
+                    'row_count' => count($result['rows'] ?? []),
+                    'columns' => array_slice($result['columns'] ?? [], 0, 30),
+                    'rows' => array_slice($result['rows'] ?? [], 0, 5),
+                ],
+            ]);
+
             $state['last_query'] = ['level' => $level, 'query' => $data['query'], 'rows' => $result['rows'], 'columns' => $result['columns']];
             $complete = false;
-            $message = 'Query berhasil dijalankan. Baca hasilnya lalu gunakan untuk mengambil keputusan di toko.';
+            $message = 'Query ran successfully. Review the results and use them to make store decisions.';
             if ($request->boolean('submit')) {
                 if (! $game->queryCorrect($level, $result, $state)) {
                     $message = $this->feedbackFor($level);
                 } else {
                     $state['query_passed'][(string) $level] = true;
                     $message = $level === 1 || $level === 5
-                        ? 'Hasil query cocok. Sekarang lakukan keputusan stok yang direkomendasikan untuk menuntaskan misi.'
-                        : 'Misi query selesai! Temuanmu sudah diverifikasi oleh data toko.';
+                        ? 'Query output matches! Now apply the recommended stock decision to finish the mission.'
+                        : 'Query mission complete! Your findings are verified against store data.';
                     if (in_array($level, [2, 3, 4], true)) {
                         $complete = $this->completeMission($progress, $state, $level);
                     }
@@ -88,6 +115,54 @@ class SqlShopkeeperController extends Controller
         });
     }
 
+    public function history(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'q' => 'nullable|string|max:200',
+            'command' => 'nullable|in:SELECT,INSERT,UPDATE,DELETE,OTHER',
+            'status' => 'nullable|in:success,failed',
+            'sort' => 'nullable|in:newest,oldest',
+            'page' => 'nullable|integer|min:1',
+        ]);
+        $query = SqlShopkeeperQueryHistory::query()->where('student_id', $request->user()->id);
+        if (! empty($filters['q'])) {
+            $query->where('query', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filters['q']).'%');
+        }
+        if (! empty($filters['command'])) $query->where('command', $filters['command']);
+        if (! empty($filters['status'])) $query->where('status', $filters['status'] === 'success');
+        $query->orderBy('created_at', ($filters['sort'] ?? 'newest') === 'oldest' ? 'asc' : 'desc')->orderBy('id', 'desc');
+
+        return response()->json($query->paginate(15)->through(fn (SqlShopkeeperQueryHistory $entry) => [
+            'id' => $entry->id,
+            'created_at' => $entry->created_at?->toIso8601String(),
+            'query' => $entry->query,
+            'command' => $entry->command,
+            'status' => (bool) $entry->status,
+            'error_message' => $entry->error_message,
+            'duration_ms' => $entry->duration_ms,
+            'level' => $entry->level,
+            'mission_title' => $entry->mission_title,
+            'result_summary' => $entry->result_summary,
+        ]));
+    }
+
+    private function missionTitle(int $level): string
+    {
+        return [1 => 'Almost Empty Racks', 2 => 'Customer Favorites', 3 => 'Cashier Report', 4 => 'Supplier Contacts', 5 => 'Restock Priority'][$level] ?? 'Store Mission';
+    }
+
+    private function queryCommand(string $query): string
+    {
+        preg_match('/^\\s*([a-z]+)/i', $query, $match);
+        $command = strtoupper($match[1] ?? 'OTHER');
+        return in_array($command, ['SELECT', 'INSERT', 'UPDATE', 'DELETE'], true) ? $command : 'OTHER';
+    }
+
+    private function safeQueryForHistory(string $query): string
+    {
+        return preg_replace('/\\b(password|passwd|token|secret|api[_-]?key)\\s*=\\s*\'[^\']*\'/i', '$1 = [REDACTED]', $query) ?? $query;
+    }
+
     public function action(Request $request, SqlShopkeeperGame $game): JsonResponse
     {
         $data = $request->validate([
@@ -104,46 +179,46 @@ class SqlShopkeeperController extends Controller
 
             if ($data['action'] === 'restock') {
                 $itemId = (int) ($data['item_id'] ?? 0);
-                abort_unless(isset($game::ITEMS[$itemId]), 422, 'Pilih barang yang tersedia.');
+                abort_unless(isset($game::ITEMS[$itemId]), 422, 'Select an available product.');
                 $level = $progress->highest_level;
-                abort_unless(in_array($level, [1, 5], true) && ! empty($state['query_passed'][(string) $level]), 422, 'Jalankan dan submit query misi dahulu.');
-                abort_if($level === 5 && in_array(5, $state['completed_levels'], true), 422, 'Misi prioritas sudah selesai.');
+                abort_unless(in_array($level, [1, 5], true) && ! empty($state['query_passed'][(string) $level]), 422, 'Run and submit the mission query first.');
+                abort_if($level === 5 && in_array(5, $state['completed_levels'], true), 422, 'The priority mission is already complete.');
 
                 if ($level === 1) {
                     $stock = (int) $state['inventory'][$itemId];
-                    abort_if($stock >= 5, 422, 'Barang ini tidak termasuk stok rendah.');
-                    abort_if(in_array($itemId, $state['restocked_items'], true), 422, 'Barang ini sudah di-restock untuk misi ini.');
+                    abort_if($stock >= 5, 422, 'This item is not low on stock.');
+                    abort_if(in_array($itemId, $state['restocked_items'], true), 422, 'This item has already been restocked for this mission.');
                 } else {
                     $priority = $game->expected(5, $state)[0]['nama_barang'] ?? null;
-                    abort_unless(($game::ITEMS[$itemId]['nama_barang'] ?? null) === $priority, 422, 'Pilih barang dengan prioritas tertinggi dari hasil query.');
+                    abort_unless(($game::ITEMS[$itemId]['nama_barang'] ?? null) === $priority, 422, 'Select the highest-priority item from the query results.');
                 }
 
                 $packSize = 8;
                 $cost = $game::ITEMS[$itemId]['biaya'] * $packSize;
-                abort_if($state['balance'] < $cost, 422, 'Saldo toko tidak cukup untuk memesan satu paket.');
+                abort_if($state['balance'] < $cost, 422, 'Insufficient store balance to order one pack.');
                 $state['balance'] -= $cost;
                 $state['inventory'][$itemId] += $packSize;
                 if ($level === 1) {
                     $state['restocked_items'][] = $itemId;
                     $success = true;
-                    $message = 'Stok '.$game::ITEMS[$itemId]['nama_barang'].' bertambah 8. Saldo toko diperbarui.';
+                    $message = $game::ITEMS[$itemId]['nama_barang'].' stock increased by 8. Store balance updated.';
                     if (count($state['restocked_items']) >= 2) {
                         $missionComplete = $this->completeMission($progress, $state, 1);
-                        $message = 'Misi stok selesai! Dua barang berhasil di-restock dan Level 2 terbuka.';
+                        $message = 'Restock mission complete! Two products restocked and Level 2 unlocked.';
                     }
                 } else {
                     $missionComplete = $this->completeMission($progress, $state, 5);
                     $success = true;
-                    $message = 'Pesanan prioritas diterapkan. Semua misi utama toko selesai!';
+                    $message = 'Priority order applied. All main store missions completed!';
                 }
             } else {
-                abort_if($progress->highest_level < 2, 403, 'Selesaikan misi stok untuk mulai melayani pelanggan.');
+                abort_if($progress->highest_level < 2, 403, 'Complete the restock mission before serving customers.');
                 $customer = $state['customer_queue'][0] ?? null;
-                abort_if(! $customer, 422, 'Antrean pelanggan hari ini sudah selesai.');
+                abort_if(! $customer, 422, 'Today\'s customer queue is empty.');
                 $itemId = $customer['item_id'];
                 if (($state['inventory'][$itemId] ?? 0) < $customer['qty']) {
                     $state['reputation'] = max(0, $state['reputation'] - 2);
-                    $message = $customer['name'].' belum bisa dilayani karena '.$game::ITEMS[$itemId]['nama_barang'].' habis. Restock barang itu lebih dulu.';
+                    $message = $customer['name'].' could not be served because '.$game::ITEMS[$itemId]['nama_barang'].' is out of stock. Restock that item first.';
                 } else {
                     array_shift($state['customer_queue']);
                     $state['inventory'][$itemId] -= $customer['qty'];
@@ -152,13 +227,11 @@ class SqlShopkeeperController extends Controller
                     $state['sales'][] = ['customer_id' => $customerIds[$customer['name']] ?? 1, 'items' => [['item_id' => $itemId, 'qty' => $customer['qty']]]];
                     $state['served_count']++;
                     $state['reputation'] = min(100, $state['reputation'] + 2);
-                    $progress->game_xp += 10;
                     $success = true;
-                    $message = 'Pesanan '.$customer['name'].' berhasil diproses. Stok dan laporan penjualan diperbarui.';
+                    $message = $customer['name'].'\'s order processed. Stock and sales report updated.';
                     if ($state['served_count'] >= 5 && empty($state['rewards']['served_five'])) {
                         $state['rewards']['served_five'] = true;
-                        $progress->game_xp += 50;
-                        $message .= ' Target harian tercapai: 5 pelanggan dilayani (+50 XP game).';
+                        $message .= ' Daily goal reached: 5 customers served.';
                     }
                 }
             }
@@ -199,7 +272,6 @@ class SqlShopkeeperController extends Controller
             $state['completed_levels'][] = $level;
             if (empty($state['rewards']['level_'.$level])) {
                 $state['rewards']['level_'.$level] = true;
-                $progress->game_xp += 100;
             }
         }
         $progress->highest_level = max($progress->highest_level, min(5, $level + 1));
@@ -210,11 +282,11 @@ class SqlShopkeeperController extends Controller
     private function feedbackFor(int $level): string
     {
         return match ($level) {
-            1 => 'Filter stok belum tepat. Tampilkan semua barang dengan stok di bawah 5, urutkan dari stok paling sedikit.',
-            2 => 'Periksa SUM(jumlah), GROUP BY nama_barang, lalu urutkan total terjual dari terbesar.',
-            3 => 'Ringkasan perlu memuat COUNT transaksi dan SUM total pemasukan dengan alias yang diminta.',
-            4 => 'Hubungkan barang dengan pemasok, filter stok di bawah minimum, lalu urutkan dari stok terendah.',
-            5 => 'Tampilkan selisih stok terhadap minimum sebagai prioritas dan urutkan prioritas terbesar dahulu.',
+            1 => 'Stock filter is not quite right. Show all products with stock below 5, sorted from lowest stock first.',
+            2 => 'Check SUM(jumlah), GROUP BY nama_barang, and sort by total sold descending.',
+            3 => 'The summary should include COUNT of transactions and SUM of total revenue with the requested aliases.',
+            4 => 'Join barang with pemasok, filter stock below minimum, and sort from lowest stock.',
+            5 => 'Compute the gap between minimum and current stock as prioritas and sort by highest priority first.',
         };
     }
 
@@ -234,7 +306,6 @@ class SqlShopkeeperController extends Controller
             'completedLevels' => $state['completed_levels'],
             'restockedItems' => $state['restocked_items'],
             'queryPassed' => $state['query_passed'],
-            'xp' => $progress->game_xp,
             'tables' => $game->tables($state),
         ];
     }

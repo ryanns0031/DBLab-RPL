@@ -20,7 +20,7 @@ class QueryDetectiveController extends Controller
         $session ??= $this->newSession($game);
         $caseId = $session->case_order[$session->current_index] ?? null;
         $case = $game->case($caseId);
-        abort_unless($case, 500, 'Kumpulan kasus Query Detective tidak tersedia.');
+        abort_unless($case, 500, 'Query Detective case bank is unavailable.');
         $progress = $session->case_progress ?? [];
         $caseState = $progress[$caseId] ?? ['attempts' => 0, 'selected' => [], 'solved' => false];
 
@@ -53,7 +53,7 @@ class QueryDetectiveController extends Controller
                 'explanation' => $case['explanation'],
                 'corrections' => $case['corrections'],
                 'wrongTokens' => $wrongTokens,
-                'resultSummary' => 'Query yang benar akan menampilkan hasil sesuai permintaan: '.$case['description'],
+                'resultSummary' => 'The corrected query returns the expected result: '.$case['description'],
             ];
         }
 
@@ -81,12 +81,12 @@ class QueryDetectiveController extends Controller
         $result = DB::transaction(function () use ($data, $game) {
             $session = QueryDetectiveSession::where('student_id', auth()->id())->whereNull('completed_at')->latest('id')->lockForUpdate()->firstOrFail();
             $caseId = $session->case_order[$session->current_index] ?? null;
-            abort_unless($caseId === $data['case_id'], 409, 'Kasus ini bukan kasus yang sedang aktif.');
+            abort_unless($caseId === $data['case_id'], 409, 'This case is not currently active.');
 
             $case = $game->case($caseId);
-            abort_unless($case, 422, 'Kasus tidak valid.');
+            abort_unless($case, 422, 'Invalid case.');
             $allowedIds = array_column($case['tokens'], 'id');
-            abort_if(array_diff($data['tokens'], $allowedIds), 422, 'Pilihan token tidak valid.');
+            abort_if(array_diff($data['tokens'], $allowedIds), 422, 'Invalid token selection.');
 
             $caseProgress = $session->case_progress ?? [];
             $state = $caseProgress[$caseId] ?? ['attempts' => 0, 'selected' => [], 'solved' => false];
@@ -119,12 +119,12 @@ class QueryDetectiveController extends Controller
         });
 
         if ($result['duplicate']) {
-            return back()->with('feedback', 'Kasus ini sudah selesai dan tidak dapat dinilai ulang.');
+            return back()->with('feedback', 'This case is already solved and cannot be re-evaluated.');
         }
 
         return redirect()->route('siswa.fun-zone.query-detective')->with($result['correct'] ? 'success' : 'feedback', $result['correct']
-            ? 'Bagus! Kamu berhasil menemukan kesalahan pada query.'
-            : 'Belum tepat. Periksa kembali keyword, operator, dan kondisi query lalu coba lagi.');
+            ? 'Great job! You found the mistake(s) in the query.'
+            : 'Not quite right. Check the keywords, operators, and query conditions and try again.');
     }
 
     public function next()
@@ -132,8 +132,8 @@ class QueryDetectiveController extends Controller
         DB::transaction(function () {
             $session = QueryDetectiveSession::where('student_id', auth()->id())->whereNull('completed_at')->latest('id')->lockForUpdate()->firstOrFail();
             $caseId = $session->case_order[$session->current_index] ?? null;
-            abort_unless($caseId && (($session->case_progress[$caseId]['solved'] ?? false)), 409, 'Selesaikan kasus ini sebelum melanjutkan.');
-            abort_if($session->current_index >= count($session->case_order) - 1, 409, 'Permainan sudah selesai.');
+            abort_unless($caseId && (($session->case_progress[$caseId]['solved'] ?? false)), 409, 'Solve this case before continuing.');
+            abort_if($session->current_index >= count($session->case_order) - 1, 409, 'The game is already complete.');
             $session->current_index++;
             $session->save();
         });
@@ -145,7 +145,7 @@ class QueryDetectiveController extends Controller
     {
         DB::transaction(function () {
             $session = QueryDetectiveSession::where('student_id', auth()->id())->whereNull('completed_at')->latest('id')->lockForUpdate()->firstOrFail();
-            abort_if($session->current_index < 1, 409, 'Ini adalah kasus pertama.');
+            abort_if($session->current_index < 1, 409, 'This is already the first case.');
             $session->current_index--;
             $session->save();
         });

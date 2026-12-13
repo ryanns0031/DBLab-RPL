@@ -11,7 +11,7 @@ class SqlShopkeeperSandbox
     public function run(string $query, array $state): array
     {
         if (strlen($query) > 4000) {
-            throw new \InvalidArgumentException('Query maksimal 4.000 karakter.');
+            throw new \InvalidArgumentException('Query may not exceed 4,000 characters.');
         }
 
         $process = new Process([
@@ -24,12 +24,12 @@ class SqlShopkeeperSandbox
         try {
             $process->run();
         } catch (\Throwable) {
-            throw new \InvalidArgumentException('Query terlalu berat. Sederhanakan query Anda.');
+            throw new \InvalidArgumentException('Query took too long. Simplify your query.');
         }
 
         $result = json_decode($process->getOutput(), true);
         if (! $process->isSuccessful() || ! is_array($result)) {
-            throw new \InvalidArgumentException('Sandbox toko belum tersedia. Periksa ekstensi SQLite3.');
+            throw new \InvalidArgumentException('Store sandbox is unavailable. Check the SQLite3 PHP extension.');
         }
         if (isset($result['error'])) {
             throw new \InvalidArgumentException($result['error']);

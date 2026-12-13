@@ -18,9 +18,9 @@ class AdminController extends Controller
     private function definition($kind)
     {
         return match ($kind) {
-            'users' => [User::class, 'Kelola Pengguna', ['name' => 'Nama', 'email' => 'Email Google', 'role' => 'Peran', 'status' => 'Status', 'nis' => 'NIS', 'nip' => 'NIP', 'class_id' => 'Kelas']],
-            'classes' => [SchoolClass::class, 'Kelola Kelas', ['name' => 'Nama kelas', 'level' => 'Tingkat', 'academic_year_id' => 'Tahun ajaran', 'status' => 'Status']],
-            'years' => [AcademicYear::class, 'Tahun Ajaran', ['name' => 'Tahun ajaran', 'semester' => 'Semester', 'active' => 'Aktif']],default => abort(404)
+            'users' => [User::class, 'Manage Users', ['name' => 'Name', 'email' => 'Google Email', 'role' => 'Role', 'status' => 'Status', 'nis' => 'NIS', 'nip' => 'NIP', 'class_id' => 'Class']],
+            'classes' => [SchoolClass::class, 'Manage Classes', ['name' => 'Class name', 'level' => 'Grade', 'academic_year_id' => 'Academic year', 'status' => 'Status']],
+            'years' => [AcademicYear::class, 'Academic Years', ['name' => 'Academic year', 'semester' => 'Semester', 'active' => 'Active']],default => abort(404)
         };
     }
 
@@ -62,10 +62,10 @@ class AdminController extends Controller
             }
         }
         if ($kind === 'users' && $item->exists && $item->role !== $data['role']) {
-            return back()->withErrors(['role' => 'Peran akun yang sudah dibuat tidak dapat diubah. Buat akun terpisah untuk peran lain.']);
+            return back()->withErrors(['role' => 'The role of an existing account cannot be changed. Create a separate account for a different role.']);
         }
         if ($kind === 'users' && $id === auth()->id() && ($data['role'] !== 'admin' || $data['status'] !== 'aktif')) {
-            return back()->withErrors(['status' => 'Akun admin yang sedang digunakan harus tetap aktif.']);
+            return back()->withErrors(['status' => 'The currently signed-in admin account must remain active.']);
         }
         DB::transaction(function () use ($data, $kind, $item) {
             if ($kind === 'years' && $data['active']) {
@@ -86,10 +86,10 @@ class AdminController extends Controller
                     DB::table('class_students')->insert(['student_id' => $item->id, 'class_id' => $item->class_id, 'created_at' => now(), 'updated_at' => now()]);
                 }
             }
-            Audit::log('Data '.$kind.' disimpan: '.$item->name);
+            Audit::log('Saved '.$kind.' record: '.$item->name);
         });
 
-        return redirect('/admin/'.$kind)->with('success', $kind === 'users' ? 'Pengguna berhasil disimpan. Login menggunakan '.$item->email.' dan password yang dibuat.' : 'Data berhasil disimpan.');
+        return redirect('/admin/'.$kind)->with('success', $kind === 'users' ? 'User saved successfully. Sign in using '.$item->email.' and the password you set.' : 'Record saved successfully.');
     }
 
     public function delete(string $kind, int $id)
@@ -97,17 +97,17 @@ class AdminController extends Controller
         [$model] = $this->definition($kind);
         $item = $model::findOrFail($id);
         if ($kind === 'users') {
-            abort_if($id === auth()->id(), 422, 'Anda tidak dapat menghapus akun sendiri.');
+            abort_if($id === auth()->id(), 422, 'You cannot delete your own account.');
         }if ($kind === 'classes' && $item->students()->exists()) {
-            return back()->withErrors(['delete' => 'Pindahkan siswa sebelum menghapus kelas.']);
+            return back()->withErrors(['delete' => 'Reassign or remove students before deleting this class.']);
         }try {
             $item->delete();
-            Audit::log('Data '.$kind.' dihapus: '.$item->name);
+            Audit::log('Deleted '.$kind.' record: '.$item->name);
         } catch (QueryException $e) {
-            return back()->withErrors(['delete' => 'Data masih digunakan. Nonaktifkan atau hapus relasi terlebih dahulu.']);
+            return back()->withErrors(['delete' => 'Record is still in use. Deactivate it or remove related items first.']);
         }
 
-return back()->with('success', 'Data berhasil dihapus.');
+return back()->with('success', 'Record deleted successfully.');
     }
 
     public function assignments()
@@ -120,9 +120,9 @@ return back()->with('success', 'Data berhasil dihapus.');
         $d = $r->validate(['teacher_id' => ['required', Rule::exists('users', 'id')->where('role', 'guru')], 'class_id' => 'required|exists:classes,id']);
         $c = SchoolClass::findOrFail($d['class_id']);
         $r->boolean('remove') ? $c->teachers()->detach($d['teacher_id']) : $c->teachers()->syncWithoutDetaching([$d['teacher_id']]);
-        Audit::log('Guru pengampu diperbarui: '.$c->name);
+        Audit::log('Updated teacher assignment: '.$c->name);
 
-        return back()->with('success', 'Guru pengampu diperbarui.');
+        return back()->with('success', 'Teacher assignment updated.');
     }
 
     public function logs()

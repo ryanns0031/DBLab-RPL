@@ -30,8 +30,8 @@ class LeisureTest extends TestCase
         $student = $this->student();
         $this->actingAs($student)->get('/siswa/zona-santai')
             ->assertOk()
-            ->assertSeeInOrder(['Progress', 'Zona Santai'])
-            ->assertSee('Karya dipamerkan')
+            ->assertSeeInOrder(['Progress', 'Fun Zone'])
+            ->assertSee('Showcased projects')
             ->assertSee('/assets/tebak-hasil-query.png')
             ->assertSee('/assets/query-detective.png')
             ->assertSee('/assets/database-fun-facts.png')
@@ -52,7 +52,7 @@ class LeisureTest extends TestCase
         $this->actingAs($this->student());
         $url = '/siswa/zona-santai/tebak-query';
         $game = app(QueryGuessGame::class);
-        $this->get($url)->assertOk()->assertSee('Pertanyaan 1')->assertSee('Salin')->assertSee('Petunjuk')->assertSee('Riwayat Jawaban');
+        $this->get($url)->assertOk()->assertSee('Question 1')->assertSee('Copy')->assertSee('Hints')->assertSee('Answer History');
         $session = QueryGuessSession::firstOrFail();
         $questionId = $session->question_order[0];
         $question = $game->question($questionId);
@@ -81,13 +81,13 @@ class LeisureTest extends TestCase
         $this->assertSame(9, $session->correct_count);
         $this->assertSame(1, $session->wrong_count);
         $this->assertNotNull($session->completed_at);
-        $this->get($url)->assertOk()->assertSee('PERMAINAN SELESAI')->assertSee('90')->assertSee('tidak menambah XP challenge');
+        $this->get($url)->assertOk()->assertSee('GAME COMPLETED')->assertSee('90')->assertSee('does not affect academic grades');
         $this->post($url.'/new')->assertRedirect($url);
         $active = QueryGuessSession::whereNull('completed_at')->firstOrFail();
         $this->assertSame([], $active->answers);
         $this->assertSame(90, $session->fresh()->score);
         $this->assertDatabaseCount('query_guess_sessions', 2);
-        $this->get($url)->assertSee('data-confirm="Reset permainan ini? Riwayat sesi yang belum selesai akan dihapus."', false);
+        $this->get($url)->assertSee('data-confirm="Reset this game? Unfinished session history will be cleared."', false);
         $this->post($url.'/reset')->assertRedirect($url);
         $resetSession = QueryGuessSession::whereNull('completed_at')->firstOrFail();
         $this->assertSame([], $resetSession->answers);

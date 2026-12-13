@@ -17,6 +17,7 @@ use App\Services\SqlSandbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Contracts\Provider;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as GoogleUser;
@@ -56,6 +57,51 @@ class DBLabTest extends TestCase
                 $this->get('/'.$other.'/dashboard')->assertForbidden();
             }
         }
+    }
+
+    public function test_admin_header_hides_student_teacher_and_showcase_links_without_changing_other_roles(): void
+    {
+        $adminResponse = $this->actingAs($this->account('admin'))->get('/admin/dashboard')->assertOk();
+        preg_match('/<header class="student-dashboard-nav staff-dashboard-nav">.*?<\/header>/s', $adminResponse->getContent(), $adminMatch);
+        $this->assertNotEmpty($adminMatch[0] ?? '');
+        $adminHeader = $adminMatch[0];
+        foreach (['/admin/dashboard', '/admin/users', '/admin/classes', '/admin/assignments', '/admin/years', '/admin/import', '/admin/logs'] as $href) {
+            $this->assertStringContainsString('href="'.$href.'"', $adminHeader);
+        }
+        $this->assertStringNotContainsString('href="/admin/users?role=siswa"', $adminHeader);
+        $this->assertStringNotContainsString('href="/admin/users?role=guru"', $adminHeader);
+        $this->assertStringNotContainsString('href="/review/pameran-karya"', $adminHeader);
+        $this->get('/admin/users?role=siswa')->assertOk();
+        $this->get('/admin/users?role=guru')->assertOk();
+        $this->get('/review/pameran-karya')->assertOk();
+
+        $teacherResponse = $this->actingAs($this->account('guru'))->get('/guru/dashboard')->assertOk();
+        preg_match('/<header class="student-dashboard-nav staff-dashboard-nav">.*?<\/header>/s', $teacherResponse->getContent(), $teacherMatch);
+        $this->assertNotEmpty($teacherMatch[0] ?? '');
+        $this->assertStringContainsString('href="/guru/students"', $teacherMatch[0]);
+        $this->assertStringContainsString('href="/review/pameran-karya"', $teacherMatch[0]);
+    }
+
+    public function test_shared_login_form_has_an_accessible_password_visibility_toggle(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-toggle-password', false)
+            ->assertSee('aria-label="Show password"', false)
+            ->assertSee('autocomplete="current-password"', false);
+    }
+
+    public function test_student_dashboard_progress_link_uses_the_logged_in_students_progress_route(): void
+    {
+        $student = $this->account('siswa');
+        $this->actingAs($student)
+            ->get('/siswa/dashboard')
+            ->assertOk()
+            ->assertSee('View Progress Details')
+            ->assertSee('href="'.route('siswa.progress').'"', false);
+
+        $this->get(route('siswa.progress'))->assertOk();
+        $this->actingAs($this->account('guru'))->get(route('siswa.progress'))->assertForbidden();
     }
 
     public function test_details_forms_and_guides_render(): void
@@ -99,9 +145,11 @@ class DBLabTest extends TestCase
     public function test_admin_user_crud_persists_class_membership(): void
     {
         $this->actingAs($this->account('admin'));
+        $this->get('/admin/users')->assertOk()->assertDontSee('name="xp"', false)->assertDontSee('name="game_xp"', false);
         $d = ['name' => 'Test Siswa', 'email' => 'new@example.com', 'password' => 'safe-test-password', 'role' => 'siswa', 'status' => 'aktif', 'nis' => '100099', 'class_id' => SchoolClass::first()->id];
         $this->post('/admin/users', $d)->assertSessionHasNoErrors()->assertRedirect('/admin/users');
         $u = User::where('email', $d['email'])->firstOrFail();
+        $this->get('/admin/users?edit='.$u->id)->assertOk()->assertDontSee('name="xp"', false)->assertDontSee('name="game_xp"', false);
         $this->assertDatabaseHas('class_students', ['student_id' => $u->id, 'class_id' => $d['class_id']]);
         $this->post('/admin/users/'.$u->id, array_replace($d, ['status' => 'nonaktif']))->assertSessionHasNoErrors();
         $this->assertSame('nonaktif', $u->fresh()->status);
@@ -151,7 +199,7 @@ class DBLabTest extends TestCase
         $this->assertDatabaseCount('test_answers', 0);
     }
 
-    public function test_challenge_awards_xp_only_once(): void
+    public function test_challenge_completion_is_recorded_only_once(): void
     {
         $s = $this->account('siswa');
         $c = Challenge::where('class_id', $s->class_id)->first();
@@ -160,8 +208,8 @@ class DBLabTest extends TestCase
         $this->post('/siswa/challenges/'.$c->id, ['query' => $c->expected_query])->assertSessionHasNoErrors();
         $this->post('/siswa/challenges/'.$c->id, ['query' => $c->expected_query]);
         $this->assertDatabaseCount('challenge_submissions', 1);
-        $this->assertEquals(100, ChallengeSubmission::sum('score'));
-        $this->assertEquals(100, app(Progress::class)->forStudent($s)['xp']);
+        $this->assertSame('selesai', ChallengeSubmission::firstOrFail()->status);
+        $this->assertArrayNotHasKey('xp', app(Progress::class)->forStudent($s));
     }
 
     public function test_project_steps_submission_and_grading(): void
@@ -185,7 +233,7 @@ class DBLabTest extends TestCase
         $f = UploadedFile::fake()->createWithContent('siswa.csv', $csv);
         $this->post('/admin/import/preview', ['file' => $f])->assertSessionHasNoErrors()->assertRedirect('/admin/import');
         $this->get('/admin/import')->assertOk()->assertSee('valid@example.com');
-        $this->post('/admin/import/commit')->assertSessionHas('success', 'Berhasil: 1 siswa. Gagal: 2 siswa.');
+        $this->post('/admin/import/commit')->assertSessionHas('success', 'Succeeded: 1 students. Failed: 2 students.');
         $this->assertDatabaseHas('users', ['email' => 'valid@example.com']);
     }
 
@@ -197,7 +245,7 @@ class DBLabTest extends TestCase
         (new Xlsx($sheet))->save($path);
         $f = new UploadedFile($path, 'siswa.xlsx', null, null, true);
         $this->actingAs($this->account('admin'))->post('/admin/import/preview', ['file' => $f])->assertSessionHasNoErrors();
-        $this->post('/admin/import/commit')->assertSessionHas('success', 'Berhasil: 1 siswa. Gagal: 0 siswa.');
+        $this->post('/admin/import/commit')->assertSessionHas('success', 'Succeeded: 1 students. Failed: 0 students.');
         @unlink($path);
     }
 
@@ -261,6 +309,33 @@ class DBLabTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_teacher_analytics_uses_batched_queries_and_only_assigned_classes(): void
+    {
+        $teacher = $this->account('guru');
+        $ownedClassId = $teacher->classes()->firstOrFail()->id;
+        $otherClass = SchoolClass::create([
+            'name' => 'XII RPL Isolasi',
+            'level' => 'XII',
+            'academic_year_id' => AcademicYear::firstOrFail()->id,
+            'status' => 'aktif',
+        ]);
+        $teacher->classes()->sync([$ownedClassId]);
+        User::factory()->count(12)->create(['class_id' => $ownedClassId]);
+        User::factory()->create(['class_id' => $otherClass->id]);
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount) {
+            $queryCount++;
+        });
+
+        $this->actingAs($teacher)->get('/guru/analytics')
+            ->assertOk()
+            ->assertViewHas('stats', fn ($stats) => $stats->count() === User::where('role', 'siswa')->where('class_id', $ownedClassId)->count());
+
+        $this->assertLessThan(45, $queryCount, 'Analytics should keep a bounded query count as student count grows.');
+        $this->get('/guru/analytics?class_id='.$otherClass->id)->assertForbidden();
+    }
+
     public function test_google_rejects_unverified_email(): void
     {
         $this->google($this->account('siswa')->email, false);
@@ -313,11 +388,11 @@ class DBLabTest extends TestCase
         $this->assertSame('A', $question->fresh()->correct_answer);
         $this->delete('/guru/tests/'.$t->id.'/questions/'.$question->id)->assertSessionHasNoErrors();
         $this->delete('/guru/tests/'.$t->id)->assertSessionHasNoErrors();
-        $data = ['title' => 'CRUD challenge', 'description' => 'Ambil siswa', 'class_id' => $class, 'material_id' => Material::where('class_id', $class)->first()->id, 'difficulty' => 'Mudah', 'expected_query' => 'SELECT nama FROM siswa', 'points' => 150, 'status' => 'aktif'];
+        $data = ['title' => 'CRUD challenge', 'description' => 'Ambil siswa', 'class_id' => $class, 'material_id' => Material::where('class_id', $class)->first()->id, 'difficulty' => 'Mudah', 'expected_query' => 'SELECT nama FROM siswa', 'status' => 'aktif'];
         $this->post('/guru/challenges', $data)->assertSessionHasNoErrors();
         $c = Challenge::where('title', 'CRUD challenge')->firstOrFail();
         $this->assertCount(4, $c->expected_result);
-        $this->post('/guru/challenges/'.$c->id, array_replace($data, ['points' => 200]))->assertSessionHasNoErrors();
+        $this->post('/guru/challenges/'.$c->id, $data)->assertSessionHasNoErrors();
         $this->delete('/guru/challenges/'.$c->id)->assertSessionHasNoErrors();
         $data = ['title' => 'CRUD project', 'description' => 'Rancang', 'class_id' => $class, 'week' => 10, 'deadline' => now()->addWeek()->toDateString(), 'status' => 'aktif', 'steps' => "Tahap A\nTahap B"];
         $this->post('/guru/projects', $data)->assertSessionHasNoErrors();

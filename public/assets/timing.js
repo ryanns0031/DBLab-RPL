@@ -20,19 +20,19 @@
 
             if (timer.dataset.countdownMode === 'deadline') {
                 if (remaining <= 0) {
-                    value.textContent = 'Deadline lewat';
+                    value.textContent = 'Deadline passed';
                 } else {
                     const days = Math.floor(remaining / 86400);
                     const hours = Math.floor((remaining % 86400) / 3600);
                     const minutes = Math.floor((remaining % 3600) / 60);
-                    value.textContent = days > 0 ? `${days} hari ${hours} jam` : (hours > 0 ? `${hours} jam ${minutes} menit` : `${minutes} menit`);
+                    value.textContent = days > 0 ? `${days}d ${hours}h` : (hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`);
                 }
-                if (status) status.textContent = remaining <= 0 ? 'Deadline telah berakhir' : (remaining <= 86400 ? 'Deadline kurang dari 1 hari lagi' : 'Waktu menuju deadline');
+                if (status) status.textContent = remaining <= 0 ? 'Deadline has ended' : (remaining <= 86400 ? 'Less than 1 day until deadline' : 'Time until deadline');
             } else {
                 const minutes = Math.floor(remaining / 60);
                 const seconds = remaining % 60;
                 value.textContent = `${pad(minutes)}:${pad(seconds)}`;
-                if (status) status.textContent = remaining <= 0 ? 'Waktu habis' : (remaining <= 60 ? 'Kritis · kurang dari 1 menit' : (remaining <= 300 ? 'Peringatan · 5 menit terakhir' : 'Waktu tersisa'));
+                if (status) status.textContent = remaining <= 0 ? 'Time is up' : (remaining <= 60 ? 'Critical · less than 1 minute' : (remaining <= 300 ? 'Warning · final 5 minutes' : 'Time remaining'));
             }
 
             if (remaining <= 0 && !expiredSent) {

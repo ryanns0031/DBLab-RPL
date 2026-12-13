@@ -23,26 +23,26 @@ class ImportController extends Controller
         if (strtolower($r->file('file')->getClientOriginalExtension()) === 'xlsx') {
             $zip = new \ZipArchive;
             if ($zip->open($r->file('file')->getRealPath()) !== true) {
-                return back()->withErrors(['file' => 'Arsip XLSX tidak valid.']);
+                return back()->withErrors(['file' => 'Invalid XLSX archive.']);
             }$bytes = 0;
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $bytes += $zip->statIndex($i)['size'];
             }$zip->close();
             if ($bytes > 20 * 1024 * 1024) {
-                return back()->withErrors(['file' => 'Isi XLSX terlalu besar. Pecah menjadi file yang lebih kecil.']);
+                return back()->withErrors(['file' => 'XLSX contents are too large. Split into smaller files.']);
             }
         }
         try {
             $sheet = IOFactory::load($r->file('file')->getRealPath())->getActiveSheet();
             if ($sheet->getHighestDataRow() > 501) {
-                return back()->withErrors(['file' => 'Maksimal 500 siswa per import.']);
+                return back()->withErrors(['file' => 'Maximum 500 students per import.']);
             }$all = $sheet->toArray(null, false, false, false);
         } catch (\Throwable $e) {
-            return back()->withErrors(['file' => 'File tidak dapat dibaca. Gunakan CSV atau XLSX.']);
+            return back()->withErrors(['file' => 'Unable to read file. Use CSV or XLSX.']);
         }
         $header = array_map(fn ($x) => strtolower(trim((string) $x)), array_shift($all) ?? []);
         if (array_slice($header, 0, 4) !== ['nis', 'nama', 'email', 'kelas']) {
-            return back()->withErrors(['file' => 'Header harus NIS, Nama, Email, Kelas.']);
+            return back()->withErrors(['file' => 'Header must be NIS, Nama, Email, Kelas.']);
         }
         $rows = [];
         $emails = [];
@@ -55,7 +55,7 @@ class ImportController extends Controller
             $v = Validator::make($d, ['nis' => 'required|string|max:50|unique:users,nis', 'name' => 'required|string|max:120', 'email' => 'required|email|max:190|unique:users,email', 'class_id' => 'required|exists:classes,id']);
             $errors = $v->errors()->all();
             if (isset($emails[$d['email']]) || isset($nis[$d['nis']])) {
-                $errors[] = 'Email atau NIS duplikat di file.';
+                $errors[] = 'Duplicate email or NIS in file.';
             }$emails[$d['email']] = true;
             $nis[$d['nis']] = true;
             $rows[] = $d + ['line' => $i + 2, 'errors' => $errors];
@@ -72,7 +72,7 @@ class ImportController extends Controller
         $failed = [];
         foreach ($rows as $d) {
             if ($d['errors']) {
-                $failed[] = 'Baris '.$d['line'].': '.implode(' ', $d['errors']);
+                $failed[] = 'Row '.$d['line'].': '.implode(' ', $d['errors']);
 
                 continue;
             }
@@ -83,11 +83,11 @@ class ImportController extends Controller
                 });
                 $ok++;
             } catch (\Throwable $e) {
-                $failed[] = 'Baris '.$d['line'].': email/NIS sudah digunakan atau kelas berubah. Silakan periksa kembali.';
+                $failed[] = 'Row '.$d['line'].': email/NIS is already in use or class changed. Please review.';
             }
         }
-        Audit::log('Import siswa: '.$ok.' berhasil, '.count($failed).' gagal');
+        Audit::log('Student import: '.$ok.' succeeded, '.count($failed).' failed');
 
-        return back()->with('success', "Berhasil: $ok siswa. Gagal: ".count($failed).' siswa.')->with('import_errors',$failed);
+        return back()->with('success', "Succeeded: $ok students. Failed: ".count($failed).' students.')->with('import_errors',$failed);
     }
 }

@@ -6,7 +6,7 @@
     <nav class="leisure-breadcrumb" aria-label="Breadcrumb">
         <a href="/siswa/dashboard">Dashboard</a>
         <span aria-hidden="true">›</span>
-        <a href="{{ route('siswa.leisure') }}">Zona Santai</a>
+        <a href="{{ route('siswa.leisure') }}">Fun Zone</a>
         <span aria-hidden="true">›</span>
         <a href="{{ route('siswa.fun-zone.database-fun-facts') }}">Database Fun Facts</a>
         <span aria-hidden="true">›</span>
@@ -28,18 +28,18 @@
                             default => 'default',
                         } }}">
                             @switch($fact->category)
-                                @case('Dunia Nyata') 🌐 Dunia Nyata @break
-                                @case('Game & Hiburan') 🎮 Game & Hiburan @break
-                                @case('Bisnis') 💼 Bisnis @break
-                                @case('Teknologi') ⚡ Teknologi @break
-                                @case('Edukasi') 🎓 Edukasi @break
-                                @case('Inovasi') 💡 Inovasi @break
+                                @case('Dunia Nyata') 🌐 Real World @break
+                                @case('Game & Hiburan') 🎮 Games &amp; Entertainment @break
+                                @case('Bisnis') 💼 Business @break
+                                @case('Teknologi') ⚡ Technology @break
+                                @case('Edukasi') 🎓 Education @break
+                                @case('Inovasi') 💡 Innovation @break
                                 @default ❖ {{ $fact->category }}
                             @endswitch
                         </span>
 
                         <span class="facts-read-indicator">
-                            ✓ Status: Sudah dibaca ({{ $readRecord->first_read_at->locale('id')->diffForHumans() }})
+                            ✓ Status: Read ({{ $readRecord->first_read_at->locale('en')->diffForHumans() }})
                         </span>
                     </div>
 
@@ -54,40 +54,40 @@
 
                 {{-- Main Story & Explanation --}}
                 <div class="facts-detail-content">
-                    <h2>Penjelasan Lengkap</h2>
+                    <h2>Full Explanation</h2>
                     @foreach(explode("\n\n", $fact->content) as $paragraph)
                         <p>{{ $paragraph }}</p>
                     @endforeach
                 </div>
 
-                {{-- Section: Contoh Penerapan di Dunia Nyata --}}
+                {{-- Section: Real-World Example --}}
                 @if($fact->real_world_example)
                     <section class="facts-detail-section real-world-box">
                         <div class="section-icon-title">
                             <span class="section-mark" aria-hidden="true">🌍</span>
-                            <h3>Contoh Penerapan Nyata</h3>
+                            <h3>Real-World Application</h3>
                         </div>
                         <p>{{ $fact->real_world_example }}</p>
                     </section>
                 @endif
 
-                {{-- Section: Konsep Database yang Berkaitan --}}
+                {{-- Section: Related Database Concepts --}}
                 @if($fact->database_concept)
                     <section class="facts-detail-section concept-box">
                         <div class="section-icon-title">
                             <span class="section-mark" aria-hidden="true">🧠</span>
-                            <h3>Konsep Database yang Berkaitan</h3>
+                            <h3>Related Database Concepts</h3>
                         </div>
                         <p>{{ $fact->database_concept }}</p>
                     </section>
                 @endif
 
-                {{-- Section: Hubungannya dengan SQL --}}
+                {{-- Section: Connection to SQL --}}
                 @if($fact->sql_connection)
                     <section class="facts-detail-section sql-box">
                         <div class="section-icon-title">
                             <span class="section-mark code" aria-hidden="true">&lt;/&gt;</span>
-                            <h3>Hubungannya dengan SQL</h3>
+                            <h3>Connection to SQL</h3>
                         </div>
                         <div class="facts-sql-content">
                             @php
@@ -105,7 +105,7 @@
                             @endif
                         </div>
                         <small class="muted facts-sql-note">
-                            ℹ️ Skrip SQL di atas adalah materi edukasi dan pemodelan konsep basis data.
+                            ℹ️ The SQL script above illustrates educational database modeling concepts.
                         </small>
                     </section>
                 @endif
@@ -113,7 +113,7 @@
                 {{-- Reference Footer --}}
                 @if($fact->source_reference)
                     <footer class="facts-detail-footer">
-                        <span class="muted">Referensi & Verifikasi:</span>
+                        <span class="muted">Reference &amp; Verification:</span>
                         <cite>{{ $fact->source_reference }}</cite>
                     </footer>
                 @endif
@@ -121,7 +121,7 @@
 
             <div class="facts-bottom-nav">
                 <a href="{{ route('siswa.fun-zone.database-fun-facts') }}" class="btn btn-outline-secondary">
-                    ← Kembali ke Database Fun Facts
+                    ← Back to Database Fun Facts
                 </a>
             </div>
         </main>
@@ -131,9 +131,9 @@
             <section class="panel facts-side-panel">
                 <div class="facts-panel-title">
                     <span class="facts-panel-icon bulb" aria-hidden="true">💡</span>
-                    <h3>Fakta Terkait</h3>
+                    <h3>Related Facts</h3>
                 </div>
-                <p class="facts-rec-lead">Eksplorasi topik lain seputar {{ $fact->category }}:</p>
+                <p class="facts-rec-lead">Explore other topics in {{ match($fact->category) { 'Dunia Nyata' => 'Real World', 'Teknologi' => 'Technology', 'Game & Hiburan' => 'Games & Entertainment', 'Edukasi' => 'Education', 'Bisnis' => 'Business', 'Inovasi' => 'Innovation', default => $fact->category } }}:</p>
 
                 <div class="facts-rec-list">
                     @forelse($relatedFacts as $related)
@@ -154,12 +154,12 @@
                             <span class="facts-rec-arrow" aria-hidden="true">›</span>
                         </a>
                     @empty
-                        <p class="muted">Tidak ada fakta lain dalam kategori ini.</p>
+                        <p class="muted">No other facts in this category.</p>
                     @endforelse
                 </div>
 
                 <a href="{{ route('siswa.fun-zone.database-fun-facts') }}" class="btn btn-primary facts-all-btn mt-3">
-                    Jelajahi Semua Topik
+                    Explore All Topics
                 </a>
             </section>
         </aside>

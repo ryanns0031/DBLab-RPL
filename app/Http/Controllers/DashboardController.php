@@ -31,7 +31,8 @@ class DashboardController extends Controller
         $students = $u->role === 'guru'
             ? User::where('role', 'siswa')->whereIn('class_id', $classIds)->get()
             : collect();
-        $stats = $students->map(fn ($s) => $p->forStudent($s));
+        $studentProgress = $p->forStudents($students);
+        $stats = $students->map(fn ($s) => $studentProgress[$s->id] ?? null)->filter();
         $materials = Material::whereIn('class_id', $classIds)->where('status', 'aktif')->orderBy('week')->orderBy('sort_order')->get();
         $completedMaterialIds = $u->role === 'siswa'
             ? MaterialProgress::where('student_id', $u->id)->whereIn('material_id', $materials->pluck('id'))->pluck('material_id')->all()
@@ -77,7 +78,7 @@ class DashboardController extends Controller
                 ->groupBy('day')->orderBy('day')->pluck('total', 'day');
             foreach (range(6, 0) as $daysAgo) {
                 $day = now()->subDays($daysAgo)->toDateString();
-                $activityChart[] = ['label' => now()->subDays($daysAgo)->locale('id')->translatedFormat('D'), 'count' => (int) ($dailyActivity[$day] ?? 0)];
+                $activityChart[] = ['label' => now()->subDays($daysAgo)->locale('en')->translatedFormat('D'), 'count' => (int) ($dailyActivity[$day] ?? 0)];
             }
         }
 
@@ -102,13 +103,13 @@ class DashboardController extends Controller
             'recentContent' => $recentContent,
             'activityChart' => $activityChart,
             'logs' => $logs,
-            'counts' => [
+            'counts' => $u->role === 'admin' ? [
                 'Pengguna' => User::count(),
                 'Siswa' => User::where('role', 'siswa')->count(),
                 'Guru' => User::where('role', 'guru')->count(),
                 'Materi aktif' => Material::where('status', 'aktif')->count(),
                 'Kelas aktif' => SchoolClass::where('status', 'aktif')->count(),
-            ],
+            ] : [],
         ]);
     }
 
@@ -119,7 +120,15 @@ class DashboardController extends Controller
             $q->where('name', 'like', '%'.$r->q.'%');
         }if ($r->filled('class_id')) {
             $q->where('class_id', $r->class_id);
-        }$students = $q->with('schoolClass')->get()->map(fn ($s) => ['user' => $s, 'progress' => $p->forStudent($s)])->filter(fn ($s) => ($r->progress !== 'low' || $s['progress']['percent'] < 50) && ($r->post !== 'pending' || $s['progress']['post'] === null));
+        }
+        if ($r->filled('class_id')) {
+            abort_unless($r->user()->classes()->where('classes.id', $r->integer('class_id'))->exists(), 403);
+            $q->where('class_id', $r->integer('class_id'));
+        }
+        $studentModels = $q->with('schoolClass')->get();
+        $studentProgress = $p->forStudents($studentModels);
+        $students = $studentModels->map(fn ($s) => ['user' => $s, 'progress' => $studentProgress[$s->id] ?? null])
+            ->filter(fn ($s) => $s['progress'] && ($r->progress !== 'low' || $s['progress']['percent'] < 50) && ($r->post !== 'pending' || $s['progress']['post'] === null));
 
         return view('teacher.students', ['students' => $students, 'classes' => $r->user()->classes]);
     }
@@ -131,24 +140,48 @@ class DashboardController extends Controller
         if ($r->filled('class_id')) {
             abort_unless($classIds->contains((int) $r->class_id), 403);
             $classIds = collect([(int) $r->class_id]);
-        }$students = User::where('role', 'siswa')->whereIn('class_id', $classIds)->get();
+        }
+        $students = User::where('role', 'siswa')->whereIn('class_id', $classIds)->get();
         $ids = $students->pluck('id');
-        $stats = $students->map(fn ($s) => ['name' => $s->name, 'data' => $p->forStudent($s)]);
+        $studentProgress = $p->forStudents($students);
+        $stats = $students->map(fn ($s) => ['name' => $s->name, 'data' => $studentProgress[$s->id] ?? null])->filter(fn ($s) => $s['data'] !== null)->values();
         $pre = $stats->avg('data.pre');
         $post = $stats->avg('data.post');
         $paired = $stats->filter(fn ($s) => $s['data']['pre'] !== null && $s['data']['post'] !== null);
         $gain = $paired->avg(fn ($s) => $s['data']['post'] - $s['data']['pre']);
-        $materials = Material::whereIn('class_id', $classIds)->where('status', 'aktif')->get()->map(function ($m) use ($students, $ids) {
-            $n = $students->where('class_id', $m->class_id)->count();
-            $done = MaterialProgress::where('material_id', $m->id)->whereIn('student_id', $ids)->count();
+        $classStudentCounts = $students->countBy('class_id');
+        $materialRows = Material::whereIn('class_id', $classIds)->where('status', 'aktif')->orderBy('week')->orderBy('sort_order')->get();
+        $materialDone = $materialRows->isNotEmpty()
+            ? MaterialProgress::selectRaw('material_id, COUNT(DISTINCT student_id) as completed_count')
+                ->whereIn('material_id', $materialRows->pluck('id'))
+                ->whereIn('student_id', $ids)
+                ->groupBy('material_id')->pluck('completed_count', 'material_id')
+            : collect();
+        $materials = $materialRows->map(function ($m) use ($classStudentCounts, $materialDone) {
+            $count = $classStudentCounts->get($m->class_id, 0);
+            $done = (int) $materialDone->get($m->id, 0);
 
-            return ['title' => $m->title, 'percent' => $n ? round(100 * $done / $n) : 0];
+            return ['title' => $m->title, 'percent' => $count ? round(100 * $done / $count) : 0];
         });
-        $challenges = Challenge::whereIn('class_id', $classIds)->where('status', 'aktif')->get()->map(function ($c) use ($ids) {
-            $s = ChallengeSubmission::where('challenge_id', $c->id)->whereIn('student_id', $ids)->get();
+        $challengeRows = Challenge::whereIn('class_id', $classIds)->where('status', 'aktif')->get();
+        $challengeStats = $challengeRows->isNotEmpty()
+            ? ChallengeSubmission::selectRaw('challenge_id, SUM(attempt) as attempts, COUNT(*) as participants, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as successes', ['selesai'])
+                ->whereIn('challenge_id', $challengeRows->pluck('id'))
+                ->whereIn('student_id', $ids)
+                ->groupBy('challenge_id')->get()->keyBy('challenge_id')
+            : collect();
+        $challenges = $challengeRows->map(function ($challenge) use ($challengeStats) {
+            $summary = $challengeStats->get($challenge->id);
+            $participants = (int) ($summary?->participants ?? 0);
+            $success = (int) ($summary?->successes ?? 0);
 
-            return ['title' => $c->title, 'attempts' => $s->sum('attempt'), 'success' => $s->where('status', 'selesai')->count(), 'rate' => $s->count() ? round(100 * $s->where('status', 'selesai')->count() / $s->count()) : null];
-        })->sortBy('rate');
+            return [
+                'title' => $challenge->title,
+                'attempts' => (int) ($summary?->attempts ?? 0),
+                'success' => $success,
+                'rate' => $participants ? round(100 * $success / $participants) : null,
+            ];
+        })->sortBy('rate')->values();
 
         return view('teacher.analytics',compact('classes','stats','pre','post','gain','materials','challenges') + ['pairedCount' => $paired->count()]);
     }

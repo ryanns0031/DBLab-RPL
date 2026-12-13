@@ -58,6 +58,36 @@ Seeder idempoten: tidak menimpa akun yang sudah ada. Pada produksi, gunakan seed
 
 SQLite dapat dipakai untuk menjalankan aplikasi secara lokal sementara. Buat file kosong `database/database.sqlite`, lalu atur `DB_CONNECTION=sqlite` dan `DB_DATABASE` ke path absolut file tersebut. Jalankan migrasi/seeder. SQL Lab selalu menggunakan SQLite in-memory terpisah, termasuk ketika database utama menggunakan MySQL.
 
+## Demo publik sementara dengan Cloudflare Quick Tunnel
+
+Quick Tunnel menerbitkan URL acak `trycloudflare.com` tanpa akun Cloudflare atau domain. Ini untuk demo/pengujian, bukan produksi: Laravel dan MySQL tetap berjalan pada komputer/server yang menjalankan Docker, harus terus menyala, dan siapa pun yang memiliki URL dapat membuka situs. URL berubah setiap kali tunnel dibuat ulang. Cloudflare membatasi 200 request serentak per tunnel dan tidak mendukung Server-Sent Events. [Baca batasan Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
+Persiapan:
+
+1. Pasang dan jalankan Docker Desktop dengan Docker Compose. Pastikan `.env` lokal memiliki `APP_KEY`, `DB_PASSWORD`, dan `MYSQL_ROOT_PASSWORD` yang kuat. Jangan masukkan isi `.env` ke Git atau chat.
+2. Jalankan dari folder proyek:
+
+```powershell
+docker compose up -d --build mysql app cloudflared
+docker compose exec app php artisan migrate --force
+```
+
+3. Lihat URL yang dibuat oleh Quick Tunnel:
+
+```powershell
+docker compose logs -f cloudflared
+```
+
+Salin URL `https://....trycloudflare.com` dari log. Jika login Google dipakai, ubah `APP_URL` dan `GOOGLE_REDIRECT_URI` di `.env` agar memakai URL tersebut, tambahkan `https://....trycloudflare.com/auth/google/callback` sebagai Authorized redirect URI pada Google Cloud Console, lalu jalankan `docker compose up -d --force-recreate app`. Google dapat membatasi callback ke domain yang terverifikasi; Quick Tunnel paling cocok untuk uji dengan akun/password yang sudah tersedia. Saat URL Quick Tunnel berganti, callback Google perlu diperbarui lagi. Jika database baru dan Anda menggunakan Google OAuth, daftarkan admin setelah callback siap:
+
+```powershell
+docker compose exec app php artisan dblab:admin admin@sekolah.sch.id
+```
+
+Database dan berkas lokal disimpan pada Docker volumes bernama `mysql_data` dan `dblab_storage`. Jika Anda sudah punya database MySQL berisi data, ekspor dan impor cadangan ke volume hosting sebelum demo; Compose tidak menyalin database lokal secara otomatis. Jangan jalankan `migrate:fresh` pada data penting.
+
+Pastikan akun admin dan pengguna sudah memiliki metode login sebelum demo. Aplikasi tidak membuka port web ke internet; konektor Tunnel yang menghubungkan ke `app:8080`. File `.dockerignore` mencegah `.env`, database SQLite lokal, log, dan lampiran lokal ikut masuk ke image.
+
 ## Google OAuth
 
 1. Buka https://console.cloud.google.com/ dan pilih atau buat proyek sekolah.

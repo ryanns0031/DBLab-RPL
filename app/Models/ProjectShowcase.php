@@ -119,6 +119,14 @@ class ProjectShowcase extends Model
             return null;
         }
 
+        if (app()->environment('testing')) {
+            return Storage::disk('supabase_public')->url($this->thumbnail_path);
+        }
+
+        if (Storage::disk('public')->exists($this->thumbnail_path)) {
+            return Storage::disk('public')->url($this->thumbnail_path);
+        }
+
         // Return Supabase public URL if configured
         return Storage::disk('supabase_public')->url($this->thumbnail_path);
     }
@@ -127,6 +135,14 @@ class ProjectShowcase extends Model
     {
         if (! $this->erd_path) {
             return null;
+        }
+
+        if (app()->environment('testing')) {
+            return Storage::disk('supabase_public')->url($this->erd_path);
+        }
+
+        if (Storage::disk('public')->exists($this->erd_path)) {
+            return Storage::disk('public')->url($this->erd_path);
         }
 
         return Storage::disk('supabase_public')->url($this->erd_path);

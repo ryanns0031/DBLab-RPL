@@ -9,7 +9,7 @@ class SqlSandbox
     public function run(string $query): array
     {
         if (strlen($query) > 4000) {
-            throw new \InvalidArgumentException('Query maksimal 4.000 karakter.');
+            throw new \InvalidArgumentException('Query may not exceed 4,000 characters.');
         }
         $p = new Process([config('dblab.sandbox_php_binary', PHP_BINARY), '-d', 'memory_limit=48M', base_path('scripts/sql-sandbox.php')]);
         $p->setInput(json_encode(['query' => $query]));
@@ -17,11 +17,11 @@ class SqlSandbox
         try {
             $p->run();
         } catch (\Throwable $e) {
-            throw new \InvalidArgumentException('Query terlalu berat. Sederhanakan query Anda.');
+            throw new \InvalidArgumentException('Query took too long. Simplify your query.');
         }
         $result = json_decode($p->getOutput(), true);
         if (! $p->isSuccessful() || ! is_array($result)) {
-            throw new \InvalidArgumentException('Sandbox belum tersedia. Periksa ekstensi SQLite3.');
+            throw new \InvalidArgumentException('Sandbox is unavailable. Check the SQLite3 PHP extension.');
         }
         if (isset($result['error'])) {
             throw new \InvalidArgumentException($result['error']);

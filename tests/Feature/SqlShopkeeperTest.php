@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\SqlShopkeeperProgress;
+use App\Models\SqlShopkeeperQueryHistory;
 use App\Models\User;
 use App\Services\SqlShopkeeperGame;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,8 +31,8 @@ class SqlShopkeeperTest extends TestCase
             ->get('/siswa/zona-santai/mini-games-sql')
             ->assertOk()
             ->assertSee('SQL Shopkeeper 3D')
-            ->assertSee('Simulasi 3D')
-            ->assertDontSee('Tebak Hasil Query')
+            ->assertSee('3D Simulation')
+            ->assertDontSee('Guess Query Output')
             ->assertDontSee('Query Detective')
             ->assertDontSee('Database Escape Room');
 
@@ -40,7 +41,11 @@ class SqlShopkeeperTest extends TestCase
             ->assertSee('RPL MART')
             ->assertSee('shopkeeper-game')
             ->assertSee('WASD')
-            ->assertSee('Terminal SQL')
+            ->assertSee('SQL Terminal')
+            ->assertSee('Store Map')
+            ->assertSee('Query History')
+            ->assertSee('Settings')
+            ->assertDontSee('shop-direction-pad')
             ->assertSee('data-initial-state="{&quot;inventory&quot;', false)
             ->assertDontSee('&amp;quot;', false);
 
@@ -84,6 +89,58 @@ class SqlShopkeeperTest extends TestCase
                 'query' => $query,
             ])->assertUnprocessable()->assertJsonPath('ok', false);
         }
+    }
+
+    public function test_query_history_records_real_success_and_failure_and_is_private_to_student(): void
+    {
+        $student = $this->student();
+        $this->actingAs($student);
+        $url = '/siswa/zona-santai/sql-shopkeeper';
+
+        $this->postJson($url.'/query', [
+            'level' => 1,
+            'query' => 'SELECT nama_barang FROM barang LIMIT 2;',
+        ])->assertOk();
+        $this->postJson($url.'/query', [
+            'level' => 1,
+            'query' => 'UPDATE barang SET stok = 999',
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('sql_shopkeeper_query_histories', 2);
+        $this->assertDatabaseHas('sql_shopkeeper_query_histories', [
+            'student_id' => $student->id,
+            'command' => 'SELECT',
+            'status' => true,
+            'query' => 'SELECT nama_barang FROM barang LIMIT 2;',
+        ]);
+        $this->assertDatabaseHas('sql_shopkeeper_query_histories', [
+            'student_id' => $student->id,
+            'command' => 'UPDATE',
+            'status' => false,
+        ]);
+
+        $this->getJson($url.'/history?command=SELECT&status=success')
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.result_summary.row_count', 2);
+
+        $other = User::factory()->create(['role' => 'siswa']);
+        $this->actingAs($other)->getJson($url.'/history')
+            ->assertOk()->assertJsonPath('total', 0);
+        $this->assertSame(2, SqlShopkeeperQueryHistory::where('student_id', $student->id)->count());
+    }
+
+    public function test_query_history_redacts_credential_like_literals(): void
+    {
+        $student = $this->student();
+        $this->actingAs($student)->postJson('/siswa/zona-santai/sql-shopkeeper/query', [
+            'level' => 1,
+            'query' => "SELECT password = 'private-value' FROM barang LIMIT 1",
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseHas('sql_shopkeeper_query_histories', [
+            'student_id' => $student->id,
+            'query' => 'SELECT password = [REDACTED] FROM barang LIMIT 1',
+            'status' => false,
+        ]);
     }
 
     public function test_restock_updates_the_saved_store_state_and_level_reward_is_not_repeatable(): void

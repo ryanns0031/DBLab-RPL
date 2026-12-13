@@ -82,15 +82,15 @@ class DiscussionController extends Controller
             'content' => 'required|string|min:10|max:5000',
             'sql_snippet' => 'nullable|string|max:4000',
         ], [
-            'title.required' => 'Judul diskusi wajib diisi.',
-            'title.min' => 'Judul diskusi minimal 5 karakter.',
-            'title.max' => 'Judul diskusi maksimal 200 karakter.',
-            'discussion_category_id.required' => 'Pilih kategori diskusi yang valid.',
-            'discussion_category_id.exists' => 'Kategori diskusi yang dipilih tidak tersedia.',
-            'content.required' => 'Isi diskusi wajib diisi.',
-            'content.min' => 'Isi diskusi minimal 10 karakter agar pertanyaan lebih jelas.',
-            'content.max' => 'Isi diskusi maksimal 5.000 karakter.',
-            'sql_snippet.max' => 'Potongan kode SQL maksimal 4.000 karakter.',
+            'title.required' => 'Discussion title is required.',
+            'title.min' => 'Discussion title must be at least 5 characters.',
+            'title.max' => 'Discussion title may not exceed 200 characters.',
+            'discussion_category_id.required' => 'Please select a valid discussion category.',
+            'discussion_category_id.exists' => 'Selected discussion category is not available.',
+            'content.required' => 'Discussion content is required.',
+            'content.min' => 'Discussion content must be at least 10 characters so your question is clear.',
+            'content.max' => 'Discussion content may not exceed 5,000 characters.',
+            'sql_snippet.max' => 'SQL code snippet may not exceed 4,000 characters.',
         ]);
 
         $baseSlug = Str::slug($validated['title']);
@@ -114,7 +114,7 @@ class DiscussionController extends Controller
         ]);
 
         return redirect()->route('siswa.fun-zone.discussions.show', ['slug' => $discussion->slug])
-            ->with('success', 'Topik diskusi berhasil dipublikasikan!');
+            ->with('success', 'Discussion topic published successfully!');
     }
 
     public function show(Request $request, string $slug)
@@ -139,10 +139,10 @@ class DiscussionController extends Controller
             'content' => 'required|string|min:3|max:4000',
             'sql_snippet' => 'nullable|string|max:4000',
         ], [
-            'content.required' => 'Balasan tidak boleh kosong.',
-            'content.min' => 'Balasan minimal 3 karakter.',
-            'content.max' => 'Balasan maksimal 4.000 karakter.',
-            'sql_snippet.max' => 'Potongan kode SQL maksimal 4.000 karakter.',
+            'content.required' => 'Reply content cannot be empty.',
+            'content.min' => 'Reply must be at least 3 characters.',
+            'content.max' => 'Reply may not exceed 4,000 characters.',
+            'sql_snippet.max' => 'SQL code snippet may not exceed 4,000 characters.',
         ]);
 
         DiscussionReply::create([
@@ -156,7 +156,7 @@ class DiscussionController extends Controller
         $discussion->increment('replies_count');
 
         return redirect()->route('siswa.fun-zone.discussions.show', ['slug' => $discussion->slug])
-            ->with('success', 'Balasanmu berhasil dikirim!');
+            ->with('success', 'Your reply has been posted!');
     }
 
     public function markSolution(Request $request, string $slug, int $replyId)
@@ -167,7 +167,7 @@ class DiscussionController extends Controller
 
         // Authorization: Only the topic author or teacher/admin can mark solution
         if ($discussion->user_id !== $user->id && ! in_array($user->role, ['guru', 'admin'], true)) {
-            abort(403, 'Hanya penulis topik atau guru yang dapat menandai jawaban.');
+            abort(403, 'Only the topic author or a teacher can mark a solution.');
         }
 
         // Toggle solution or set solution
@@ -178,7 +178,7 @@ class DiscussionController extends Controller
                 'solved_reply_id' => null,
                 'status' => 'belum_terjawab',
             ]);
-            $message = 'Tanda jawaban membantu telah dicabut. Status kembali Belum Terjawab.';
+            $message = 'Solution mark removed. Status reverted to Unsolved.';
         } else {
             // Clear previous solution
             DiscussionReply::where('discussion_id', $discussion->id)->update(['is_solution' => false]);
@@ -188,7 +188,7 @@ class DiscussionController extends Controller
                 'solved_reply_id' => $reply->id,
                 'status' => 'terjawab',
             ]);
-            $message = 'Jawaban berhasil ditandai sebagai solusi yang membantu!';
+            $message = 'Answer marked as a helpful solution!';
         }
 
         return redirect()->route('siswa.fun-zone.discussions.show', ['slug' => $discussion->slug])
@@ -202,13 +202,13 @@ class DiscussionController extends Controller
 
         // Authorization: Author or teacher/admin
         if ($discussion->user_id !== $user->id && ! in_array($user->role, ['guru', 'admin'], true)) {
-            abort(403, 'Kamu tidak memiliki izin untuk menghapus diskusi ini.');
+            abort(403, 'You do not have permission to delete this discussion.');
         }
 
         $discussion->delete();
 
         return redirect()->route('siswa.fun-zone.discussions')
-            ->with('success', 'Topik diskusi berhasil dihapus.');
+            ->with('success', 'Discussion topic deleted successfully.');
     }
 
     public function destroyReply(Request $request, string $slug, int $replyId)
@@ -219,7 +219,7 @@ class DiscussionController extends Controller
 
         // Authorization: Reply author or teacher/admin
         if ($reply->user_id !== $user->id && ! in_array($user->role, ['guru', 'admin'], true)) {
-            abort(403, 'Kamu tidak memiliki izin untuk menghapus balasan ini.');
+            abort(403, 'You do not have permission to delete this reply.');
         }
 
         // If the deleted reply was the solution, reset discussion status
@@ -234,7 +234,7 @@ class DiscussionController extends Controller
         $discussion->decrement('replies_count');
 
         return redirect()->route('siswa.fun-zone.discussions.show', ['slug' => $discussion->slug])
-            ->with('success', 'Balasan berhasil dihapus.');
+            ->with('success', 'Reply deleted successfully.');
     }
 }
 
