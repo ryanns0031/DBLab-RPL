@@ -16,6 +16,10 @@ use App\Http\Controllers\TeacherController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => auth()->check() ? redirect('/'.auth()->user()->role.'/dashboard') : view('landing'))->name('login');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+Route::post('/forgot-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 Route::get('/auth/google', [AuthController::class, 'redirect'])->middleware('throttle:15,1');
 Route::get('/auth/google/callback', [AuthController::class, 'callback'])->middleware('throttle:15,1');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');

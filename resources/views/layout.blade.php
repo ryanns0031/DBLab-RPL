@@ -118,7 +118,7 @@
     @yield('content')
 </main>
 <script src="/assets/bootstrap.bundle.min.js"></script>
-<script src="/assets/app.js?v=password-toggle1"></script>
+<script src="/assets/app.js?v=password-toggle2"></script>
 @stack('scripts')
 </body>
 </html>
